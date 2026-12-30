@@ -2,7 +2,16 @@
 
 2026-12-31 · 审核基线：[`3936a8f0e91ac7b1ab28e0827497e49fa9f92a5a`](https://github.com/waiwaiwsi/Observer/tree/3936a8f0e91ac7b1ab28e0827497e49fa9f92a5a)，Codex 分支 `codex/observer-implementation-plan`。按[最终计划 §五 M0](https://github.com/waiwaiwsi/Observer/blob/3936a8f0e91ac7b1ab28e0827497e49fa9f92a5a/docs/codex/final-implementation-plan.md) 审核；[Codex 结果](https://github.com/waiwaiwsi/Observer/blob/3936a8f0e91ac7b1ab28e0827497e49fa9f92a5a/docs/codex/m0-results.md)与 [ChatGPT 审查](https://github.com/waiwaiwsi/Observer/blob/3936a8f0e91ac7b1ab28e0827497e49fa9f92a5a/docs/chatgpt/m0-acceptance-review.md)供交叉核对，不直接作为本方判决。
 
-## 1. 结论
+## 0. 修复后复验（2026-12-31）
+
+**最终验收：M0 正式通过，可以进入 M1 的分关验证。** 先前的有条件结论已由本节替代，以下仍保存首次验收的事实记录。复验对象是 Codex 修复提交 [`528b7e63dad5af4298f87a94c5757005645814fc`](https://github.com/waiwaiwsi/Observer/tree/528b7e63dad5af4298f87a94c5757005645814fc)，[Codex 修复说明及 Windows 记录](https://github.com/waiwaiwsi/Observer/blob/528b7e63dad5af4298f87a94c5757005645814fc/docs/codex/m0-history-fix.md)。
+
+- 源码差异核实：空结构单独写入 O 行，恢复时重建空成员集合，保留原有材料、灭绝与标记关系。测试覆盖空结构、从未持有材料的空结构、不存在的 ID、晚标和旧快照。旧格式中已经漏掉的身份无法自动补救；旧程序不能读取含 O 行的新快照，此边界已披露。反应内核及构建设置未改变。
+- **dot 再次独立编译运行全部 7 项测试，7/7 通过。** Linux x64 GCC 14.2.0/C++20，固定提交的四个源文件 blob 与仓库一致。本方旧反例也重新单独运行，输出为 `empty source before=1 after=1 extinct=1 marked=1 path=2`，全部历史映射与标记一致。原先 after=0 的缺陷不再出现。
+- Codex 已把实际容器平衡补验纳入 balance，dot 本次复验得到无驱动 TV=0.00323927、撤掉驱动 TV=0.00599071，均在既定 0.02 回归容差内。其余状态数、事件回放和文献计算与首次复验一致。
+- **关闭原验收阻塞。** M0 冻结为上述修复提交；仍只证明指定人工混合反应模型和合成观察样本的工程/数值正确性。M1 重点是空间几何、模板作用、独立释放、真实轨迹因果和对照。不得将 M0 的通过外推成复制、自然选择或生命起源成功。M1 须由用户明确安排，dot 只继续调研与验收。
+
+## 1. 首次验收结论（已完成修复复验）
 
 **M0 有条件通过。** dot 独立在云端从固定 Git blob 取出未修改的源码，使用 Linux x64 GCC 14.2.0、C++20、Release 优化直接编译；七个原有测试逐项执行全部成功，与 Codex 提交的 Windows 记录一致。另补验实际两单元容器的平衡分布及撤掉驱动后的恢复，结果与理论相符。然而独立反例确认观察器快照存在一个可修复的结构身份丢失问题：最后一个粒子转出时，空结构的 membership 键在重载后消失。建议允许 M1 的规则设计和小样准备，但正式 M1 空间实验前完成此回归修正并重新冻结 M0。**不支持直接宣布 M0 已无保留验收通过，更不支持马上开始 M2 或全星球开发。**
 
