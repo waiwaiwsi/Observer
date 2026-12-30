@@ -9,7 +9,7 @@ namespace space {
 using m0::require;
 constexpr double da=std::numbers::pi/4;
 struct Pose {
-    int x,y,a; // unwrapped, index in World::p is immutable material ID
+    int x,y,a; // unwrapped, indices are slots, material identity lives in Inventory
     auto operator<=>(const Pose&) const = default;
 };
 struct Link {
@@ -110,13 +110,60 @@ struct Record {
     bool accepted;
     bool operator==(const Record&) const = default;
 };
+enum class Species { X, Y };
+struct Material {
+    uint64_t id;
+    Species kind;
+    bool active=false;
+    bool operator==(const Material&) const = default;
+};
+struct Ports {
+    std::optional<uint64_t> out,in,weak;
+    bool operator==(const Ports&) const = default;
+};
+// Fixed topology only. IDs are never allocated or recycled by motion.
+// The port map is stored separately from the slot-based geometric edges.
+struct Inventory {
+    std::vector<Material> units;
+    std::vector<Ports> ports;
+    int initialEnergy=0;
+    bool operator==(const Inventory&) const = default;
+    Inventory(const World& w,std::vector<Material> input):units(std::move(input)),ports(units.size()) {
+        w.check();
+        require(units.size()==w.p.size(),"inventory size");
+        for(size_t i=0;i<units.size();++i) {
+            for(size_t j=0;j<i;++j) require(units[i].id!=units[j].id,"duplicate ID");
+            require(units[i].kind==Species::X || units[i].kind==Species::Y,"species");
+            initialEnergy+=units[i].active;
+        }
+        for(auto e:w.links) {
+            auto a=units[e.i], b=units[e.j];
+            if(e.weak) {
+                ports[e.i].weak=b.id;
+                ports[e.j].weak=a.id;
+                initialEnergy-=a.kind==b.kind?1:2;
+            } else {
+                require(!a.active,"active occupied output");
+                ports[e.i].out=b.id;
+                ports[e.j].in=a.id;
+                --initialEnergy;
+            }
+        }
+    }
+    void verify(const World& w) const {
+        require(*this==Inventory(w,units),"port or energy mismatch");
+    }
+};
 class Clock {
     World w;
+    Inventory inventory;
     std::mt19937_64 rng;
     double now=0;
     std::optional<std::pair<double,Move>> pending;
 public:
-    Clock(World initial,uint64_t seed):w(std::move(initial)),rng(seed){w.check();}
+    Clock(World initial,uint64_t seed,std::vector<Material> input):
+        w(std::move(initial)),inventory(w,std::move(input)),rng(seed){}
+    const Inventory& materials() const {return inventory;}
     const World& state() const {return w;}
     double time() const {return now;}
     // A snapshot copies the pending absolute event too. Observation horizons
