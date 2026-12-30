@@ -1,0 +1,224 @@
+Start testing: Dec 31 02:15 �й���׼ʱ��
+----------------------------------------------------------
+1/12 Testing: m0.graph
+1/12 Test: m0.graph
+Command: "D:/观察者项目/build-a1/observer_m0.exe" "graph"
+Directory: D:/观察者项目/build-a1
+"m0.graph" start time: Dec 31 02:15 �й���׼ʱ��
+Output:
+----------------------------------------------------------
+[graph] seed=20261231
+n=2 reachable=18 directed=66
+n=3 reachable=208 directed=1200
+n=4 reachable=3770 directed=31448
+<end of output>
+Test time =   0.04 sec
+----------------------------------------------------------
+Test Passed.
+"m0.graph" end time: Dec 31 02:15 �й���׼ʱ��
+"m0.graph" time elapsed: 00:00:00
+----------------------------------------------------------
+
+2/12 Testing: m0.balance
+2/12 Test: m0.balance
+Command: "D:/观察者项目/build-a1/observer_m0.exe" "balance"
+Directory: D:/观察者项目/build-a1
+"m0.balance" start time: Dec 31 02:15 �й���׼ʱ��
+Output:
+----------------------------------------------------------
+[balance] seed=20261231
+vessel seed=99417 recovery=0 duration=39820.7 TV=0.00323927
+vessel seed=99417 recovery=1 duration=39767.1 TV=0.00599071
+wait=0.248633 fast=0.749285
+2 state=0 occupancy=0.333763 forward=100000 reverse=100000 net=0
+2 state=1 occupancy=0.666237 forward=100000 reverse=100000 net=0
+3 state=0 occupancy=0.142182 forward=33381 reverse=33445 net=-0.00109337
+3 state=1 occupancy=0.285659 forward=33213 reverse=33278 net=-0.00111046
+3 state=2 occupancy=0.572159 forward=33309 reverse=33374 net=-0.00111046
+<end of output>
+Test time =   0.36 sec
+----------------------------------------------------------
+Test Passed.
+"m0.balance" end time: Dec 31 02:15 �й���׼ʱ��
+"m0.balance" time elapsed: 00:00:00
+----------------------------------------------------------
+
+3/12 Testing: m0.drive
+3/12 Test: m0.drive
+Command: "D:/观察者项目/build-a1/observer_m0.exe" "drive"
+Directory: D:/观察者项目/build-a1
+"m0.drive" start time: Dec 31 02:15 �й���׼ʱ��
+Output:
+----------------------------------------------------------
+[drive] seed=20261231
+on=0 pumps=0 U=-9 Q=-9 W=0
+on=1 pumps=1262 U=-12 Q=-2536 W=2524
+on=0 pumps=0 U=-12 Q=-2536 W=2524
+<end of output>
+Test time =   0.10 sec
+----------------------------------------------------------
+Test Passed.
+"m0.drive" end time: Dec 31 02:15 �й���׼ʱ��
+"m0.drive" time elapsed: 00:00:00
+----------------------------------------------------------
+
+4/12 Testing: m0.replay
+4/12 Test: m0.replay
+Command: "D:/观察者项目/build-a1/observer_m0.exe" "replay"
+Directory: D:/观察者项目/build-a1
+"m0.replay" start time: Dec 31 02:15 �й���׼ʱ��
+Output:
+----------------------------------------------------------
+[replay] seed=20261231
+saved=10000 bytes=334269 continued=10000 tamper=#42
+<end of output>
+Test time =   0.17 sec
+----------------------------------------------------------
+Test Passed.
+"m0.replay" end time: Dec 31 02:15 �й���׼ʱ��
+"m0.replay" time elapsed: 00:00:00
+----------------------------------------------------------
+
+5/12 Testing: m0.detector
+5/12 Test: m0.detector
+Command: "D:/观察者项目/build-a1/observer_m0.exe" "detector"
+Directory: D:/观察者项目/build-a1
+"m0.detector" start time: Dec 31 02:15 �й���׼ʱ��
+Output:
+----------------------------------------------------------
+[detector] seed=20261231
+fork=1 negatives=7 false_edges=0
+<end of output>
+Test time =   0.02 sec
+----------------------------------------------------------
+Test Passed.
+"m0.detector" end time: Dec 31 02:15 �й���׼ʱ��
+"m0.detector" time elapsed: 00:00:00
+----------------------------------------------------------
+
+6/12 Testing: m0.history
+6/12 Test: m0.history
+Command: "D:/观察者项目/build-a1/observer_m0.exe" "history"
+Directory: D:/观察者项目/build-a1
+"m0.history" start time: Dec 31 02:15 �й���׼ʱ��
+Output:
+----------------------------------------------------------
+[history] seed=20261231
+empty IDs preserved; absent ID distinct; late mark OK
+p:A->B ancestry:A->C->D extinct=C,D
+<end of output>
+Test time =   0.01 sec
+----------------------------------------------------------
+Test Passed.
+"m0.history" end time: Dec 31 02:15 �й���׼ʱ��
+"m0.history" time elapsed: 00:00:00
+----------------------------------------------------------
+
+7/12 Testing: m0.references
+7/12 Test: m0.references
+Command: "D:/观察者项目/build-a1/observer_m0.exe" "references"
+Directory: D:/观察者项目/build-a1
+"m0.references" start time: Dec 31 02:15 �й���׼ʱ��
+Output:
+----------------------------------------------------------
+[references] seed=20261231
+acetic acid dG(cal/mol)=-4487.71 K=1947.66 pD(Pa)=1.9222
+DA relative rates 0,5,10,20 mM: 1 5.17193 6.9 9.34386 
+<end of output>
+Test time =   0.01 sec
+----------------------------------------------------------
+Test Passed.
+"m0.references" end time: Dec 31 02:15 �й���׼ʱ��
+"m0.references" time elapsed: 00:00:00
+----------------------------------------------------------
+
+8/12 Testing: a.geometry
+8/12 Test: a.geometry
+Command: "D:/观察者项目/build-a1/observer_a.exe" "geometry"
+Directory: D:/观察者项目/build-a1
+"a.geometry" start time: Dec 31 02:15 �й���׼ʱ��
+Output:
+----------------------------------------------------------
+peak_bytes 4337664 cpu_s 0
+<end of output>
+Test time =   0.01 sec
+----------------------------------------------------------
+Test Passed.
+"a.geometry" end time: Dec 31 02:15 �й���׼ʱ��
+"a.geometry" time elapsed: 00:00:00
+----------------------------------------------------------
+
+9/12 Testing: a.reversibility
+9/12 Test: a.reversibility
+Command: "D:/观察者项目/build-a1/observer_a.exe" "reversibility"
+Directory: D:/观察者项目/build-a1
+"a.reversibility" start time: Dec 31 02:15 �й���׼ʱ��
+Output:
+----------------------------------------------------------
+states 1104 edges 12224
+peak_bytes 4317184 cpu_s 0.328125
+<end of output>
+Test time =   0.33 sec
+----------------------------------------------------------
+Test Passed.
+"a.reversibility" end time: Dec 31 02:15 �й���׼ʱ��
+"a.reversibility" time elapsed: 00:00:00
+----------------------------------------------------------
+
+10/12 Testing: a.chain
+10/12 Test: a.chain
+Command: "D:/观察者项目/build-a1/observer_a.exe" "chain"
+Directory: D:/观察者项目/build-a1
+"a.chain" start time: Dec 31 02:15 �й���׼ʱ��
+Output:
+----------------------------------------------------------
+COM D(16) 0.0656509
+peak_bytes 4485120 cpu_s 0.171875
+<end of output>
+Test time =   0.19 sec
+----------------------------------------------------------
+Test Passed.
+"a.chain" end time: Dec 31 02:15 �й���׼ʱ��
+"a.chain" time elapsed: 00:00:00
+----------------------------------------------------------
+
+11/12 Testing: a.replay
+11/12 Test: a.replay
+Command: "D:/观察者项目/build-a1/observer_a.exe" "replay"
+Directory: D:/观察者项目/build-a1
+"a.replay" start time: Dec 31 02:15 �й���׼ʱ��
+Output:
+----------------------------------------------------------
+blocked 515
+peak_bytes 4694016 cpu_s 0.734375
+<end of output>
+Test time =   0.74 sec
+----------------------------------------------------------
+Test Passed.
+"a.replay" end time: Dec 31 02:15 �й���׼ʱ��
+"a.replay" time elapsed: 00:00:00
+----------------------------------------------------------
+
+12/12 Testing: a.diffusion
+12/12 Test: a.diffusion
+Command: "D:/观察者项目/build-a1/observer_a.exe" "diffusion"
+Directory: D:/观察者项目/build-a1
+"a.diffusion" start time: Dec 31 02:15 �й���׼ʱ��
+Output:
+----------------------------------------------------------
+256 t=1 D/D0 1.09766 [0.917006,1.27831] Dr/Dr0 0.857807 [0.692597,1.02302] Dx/Dy 0.823944 [0.627164,1.02072] 
+256 t=4 D/D0 0.94043 [0.795328,1.08553] Dr/Dr0 0.890638 [0.739995,1.04128] Dx/Dy 0.925725 [0.803954,1.0475] 
+256 t=16 D/D0 0.959473 [0.841391,1.07755] Dr/Dr0 1.02286 [0.863802,1.18192] Dx/Dy 0.973635 [0.916707,1.03056] 
+2048 t=1 D/D0 1.00537 [0.944942,1.0658] Dr/Dr0 1.02482 [0.958841,1.0908] Dx/Dy 1.01845 [0.93431,1.10258] 
+2048 t=4 D/D0 1.0033 [0.956766,1.04983] Dr/Dr0 0.973053 [0.91244,1.03367] Dx/Dy 1.01351 [0.970214,1.05681] 
+2048 t=16 D/D0 0.985626 [0.942493,1.02876] Dr/Dr0 0.98768 [0.926632,1.04873] Dx/Dy 1.00965 [0.987897,1.0314] 
+peak_bytes 4411392 cpu_s 0.265625
+<end of output>
+Test time =   0.27 sec
+----------------------------------------------------------
+Test Passed.
+"a.diffusion" end time: Dec 31 02:15 �й���׼ʱ��
+"a.diffusion" time elapsed: 00:00:00
+----------------------------------------------------------
+
+End testing: Dec 31 02:15 �й���׼ʱ��
