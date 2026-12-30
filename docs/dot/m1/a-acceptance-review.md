@@ -1,5 +1,7 @@
 # M1-A 独立科研验收（dot，2026-12-31）
 
+> **07:30 白天复核更新：** 用户已批准并由 ChatGPT 发布独立的[通用资源管理规范](../../chatgpt/resource-management.md)，故下文原资源硬限及补证阻断为历史记录，不再是现行常规验收条件。历史计量未知仍如实保留。三方认可现有空间内核、自由单体 QV 判据及限定范围内的内存回放；A 当前剩余必备项是静态状态合同及修复后的完整回归。尚未放行 A、未启动 B。
+
 **结论：固定拓扑空间运动内核与十二项已有自动测试已独立复现；A 整体仍未决，不签收下一关、不批准 B 开发。** 轴向二次变差统计通过，但端点方向诊断两项未满足原 ±15% 容限；须由三方明确原验收合同，而不是更换样本或事后删除不利结果。
 
 基线：[执行总纲](https://github.com/waiwaiwsi/Observer/blob/753acd3629d41ac3a265f17c5c941d3ba3d61e15/docs/chatgpt/m1/final-execution-plan.md)；[源码 433f0e2](https://github.com/waiwaiwsi/Observer/commit/433f0e262ebc803e9e51f0a55d1efcb6dd717792)；Codex [A 报告](https://github.com/waiwaiwsi/Observer/blob/codex/observer-implementation-plan/docs/codex/m1/a-report.md) blob c222acae1fadc8a7c31d649c75632212f108d92d、[分段核查](https://github.com/waiwaiwsi/Observer/blob/codex/observer-implementation-plan/docs/codex/m1/a-direction-audit.md) blob 26370bd1f3a0577a938bc36c4a4103547167c2b2。
