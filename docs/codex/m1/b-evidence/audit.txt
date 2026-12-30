@@ -1,0 +1,92 @@
+worlds, events, blocked, products 656 33659 5539 0
+Wilson fields: count, n, lower95, upper95. Paired fields: neither, N only, P only, both.
+L worlds 512 events 3451 blocked 982
+survival [ 175, 21, 0 ] RMST 0.31038131314206346 theory 0.3325070826077779
+P worlds 64 events 11747 blocked 1660
+contact [ 37, 64, 0.4561003, 0.6913022 ]
+contact before cut [ 18, 64, 0.1859337, 0.4013393 ]
+eligible [ 17, 64, 0.1729638, 0.3848287 ]
+eligible before cut [ 5, 64, 0.0338312, 0.1701954 ]
+bind [ 11, 64, 0.0987774, 0.2821321 ]
+bind before cut [ 1, 64, 0.0027635, 0.083341 ]
+join [ 7, 64, 0.0540011, 0.2089864 ]
+join before cut [ 0, 64, 0, 0.0566241 ]
+products [ 0, 64, 0, 0.0566241 ]
+products before cut [ 0, 64, 0, 0.0566241 ]
+contact first, cut first, tie, neither [ 18, 46, 0, 0 ] censored cut 0
+intact_near joins, exposure, hazard, zero worlds 0 0 NA 64
+intact_far joins, exposure, hazard, zero worlds 0 0 NA 64
+other_near joins, exposure, hazard, zero worlds 2 0.2667168 7.498591 62
+other_far joins, exposure, hazard, zero worlds 7 2.4882067 2.813271 52
+contact_time 148.4268579
+eligible_time 8.4483353
+weak_time 19.7779902
+unbound_time 4076.2220098
+active_time 531.6552195
+charges 1090
+relaxations 1063
+RR_join 229
+RF_join 29
+binds 21
+offs 13
+rebinds 5
+dimers 9
+trimers 0
+rings 0
+N worlds 64 events 11979 blocked 1170
+contact [ 31, 64, 0.3663355, 0.604184 ]
+eligible [ 16, 64, 0.1601493, 0.3681628 ]
+bind [ 13, 64, 0.1227342, 0.3171364 ]
+join [ 7, 64, 0.0540011, 0.2089864 ]
+products [ 0, 64, 0, 0.0566241 ]
+other_near joins, exposure, hazard, zero worlds 0 0.5074724 0 61
+other_far joins, exposure, hazard, zero worlds 15 2.4293615 6.1744618 53
+contact_time 120.0248988
+eligible_time 10.3679349
+weak_time 19.9140975
+unbound_time 4076.0859025
+active_time 563.6609283
+charges 1331
+relaxations 1133
+RR_join 165
+RF_join 17
+binds 34
+offs 27
+rebinds 18
+dimers 15
+trimers 0
+rings 0
+D worlds 16 events 6482 blocked 1727
+contact [ 16, 16, 0.8063923, 1 ]
+contact before cut [ 16, 16, 0.8063923, 1 ]
+eligible [ 16, 16, 0.8063923, 1 ]
+eligible before cut [ 16, 16, 0.8063923, 1 ]
+bind [ 16, 16, 0.8063923, 1 ]
+bind before cut [ 12, 16, 0.5050168, 0.8981793 ]
+join [ 15, 16, 0.7167126, 0.9888807 ]
+join before cut [ 2, 16, 0.0349775, 0.3602283 ]
+products [ 0, 16, 0, 0.1936077 ]
+products before cut [ 0, 16, 0, 0.1936077 ]
+contact first, cut first, tie, neither [ 16, 0, 0, 0 ] censored cut 0
+intact_near joins, exposure, hazard, zero worlds 2 0.297376 6.7254913 11
+intact_far joins, exposure, hazard, zero worlds 0 0 NA 16
+other_near joins, exposure, hazard, zero worlds 83 20.5127681 4.0462603 0
+other_far joins, exposure, hazard, zero worlds 1 0.5443048 1.837206 15
+contact_time 739.6336895
+eligible_time 60.8005031
+weak_time 234.3739032
+unbound_time 1813.6260968
+active_time 249.8826006
+charges 479
+relaxations 469
+RR_join 100
+RF_join 107
+binds 236
+offs 219
+rebinds 156
+dimers 65
+trimers 17
+rings 0
+paired contact [ 24, 3, 9, 28 ]
+paired bind [ 47, 6, 4, 7 ]
+paired join [ 51, 6, 6, 1 ]

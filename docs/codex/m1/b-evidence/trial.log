@@ -1,0 +1,7 @@
+L4 wall_s=0.0019999 cumulative_event_bytes=994 peak_WS=5058560
+survival 175 21 0 RMST=0.310381
+L512 wall_s=0.109986 cumulative_event_bytes=177969 peak_WS=5181440
+PN4 wall_s=0.181051 cumulative_event_bytes=254306 peak_WS=5279744
+PN64 wall_s=1.03019 cumulative_event_bytes=1374784 peak_WS=5541888
+D4 wall_s=1.09113 cumulative_event_bytes=1457987 peak_WS=5603328
+D16 wall_s=1.27289 cumulative_event_bytes=1705533 peak_WS=5607424
