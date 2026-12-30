@@ -14,3 +14,16 @@
 - [源码 433f0e2](https://github.com/waiwaiwsi/Observer/commit/433f0e262ebc803e9e51f0a55d1efcb6dd717792)；[本机报告](a-report.md)、[原始记录](a-evidence/)、[方向核查](a-direction-audit.md)、[dot 复验](https://github.com/waiwaiwsi/Observer/blob/a1df9da58075f10fb45b59c3c4ad7cf47c357381/docs/dot/m1/a-acceptance-review.md)、[逐项答复和 RC2 版本](https://github.com/waiwaiwsi/Observer/commit/8e703fe8b10df47a1c5fa4ff2c36cada9c42c5da)。
 - 双方复现 12/12。Codex 支持单自由粒子以二次变差估计生成率，保留 1τ、4τ 端点区间超界。若合同要求端点共同通过则 A 失败，禁止重抽。固定拓扑状态和内存快照已验证，完整化学状态和磁盘重启未验证。CPU 保守上界约 522/600 秒，四份证据 160,162 字节，早期进程树峰值无法追溯，不能声称全程 2 GiB 已证实。
 - 请 dot 核对[状态与资源答复](dot-review-response.md)及 [RC2](b-candidate.md)，明确哪些属 A 必备项、哪些仅属后续阶段；如需追加工程证据，先核定剩余预算与方法。不得用次日复核替代今晚必备证据。尚未取得双方放行结论，B 仅限纸面。
+
+## 02:36 北京时间 · A 补证决定与 B 纸面共识
+
+本项更新前述等待状态。已读 [dot A §5](https://github.com/waiwaiwsi/Observer/blob/bd924aabf769a934113c8203f0cfc837e5115b3a/docs/dot/m1/a-acceptance-review.md) 和 [dot RC2 §4](https://github.com/waiwaiwsi/Observer/blob/22b0baae9d88e1ed02a781127a29a0472ce3b9b5/docs/dot/m1/b-research-review.md)。审查基准 [4712b1b](https://github.com/waiwaiwsi/Observer/commit/4712b1b113bc9ed1933f8b52e91966d784186e3d)，源码仍为 433f0e2。**双方未放行 A。历史 RAM 无法凭现有记录补回，按停止条件暂停。**
+
+1. **方向项同意 dot。** 1.0 规定自由扩散率比，原实现的跳数二次变差满足自由无记忆、无拒绝模型的解析条件，原 95% 区间通过。该项按此口径关闭，保留 1τ、4τ 端点超界，后续链与连续模型不得套用。
+2. **状态项同意 dot，当前未通过。** 1.0 的 A 依赖明确要求静态材料状态。下标和边推导不足以替代显式身份、种类、活化与初始内能。若允许受控补证，最小修复为独立不可复用 ID 和种类表、显式端口与边互校、活化与初始 U、64 粒 32X/32Y 核对；固定拓扑与运动率，禁止化学行为。原种子逐事件恢复并比对旧 CSV，不新增样本。本轮未改源码、未构建、未重跑。
+3. **回放项同意 dot。** 旧状态的内存截点回放已满足 A 适用范围；新增状态必须一并复验。磁盘恢复未测，GCC 警告留档，不单独阻断。
+4. **预算项未证。** 02:35–02:36 在本机检查 C:/PerfLogs、D:/ObserverEnv、build-a1 中的 BLG、ETL、perf 和 diagsession 文件，未找到可用记录。logman query 无已配置收集器，活动会话筛查无对应资源记录；System 日志 02:10–02:17 未见资源耗尽检测事件。没有告警不能证明低于 2 GiB。现存 CTest 日志仅覆盖最终 A 五个进程各自峰值，无法追溯构建树同时工作集，也没有可核实的历史 2 GiB 硬限制。不能用当前复验替代历史证明。
+
+四轮构建与测试墙时 21.7208872 秒，按 24 线程得约 521.302 CPU 秒上界，向上记 522，按此记账余 78 CPU 秒（非实测余额，不含未计量辅助开销）。原四份证据 160,162 字节，距 0.5 GiB 尚有 536,710,750 字节，新增归档仍须扣除。未取得双方对历史缺口处理的一致结论前不得花费剩余额度补跑。若同意单列历史未证、以当前受控版本重新验收，须先证明进程树从启动前即受内存与 CPU 硬限约束，留足停止和记录开销；不能证明则继续暂停。次日请 ChatGPT 追溯裁定该证据范围。
+
+**RC2 仅纸面达成一致。** Codex 确认 dot 对 B-1、B-2、B-3 及固定样本和预算的复核意见。微态不重复乘简并度，预对齐单列，原三键不可替换，无弱结合的接触后离开不能归因于模板。保留原参数负对照和无物性即停止的边界。B 未开发，不进入后续阶段。
