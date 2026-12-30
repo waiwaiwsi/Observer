@@ -1,5 +1,35 @@
 # M1-A 空间工程验收申请 · 2026-12-31
 
+## 07:33 白天补证 · 提请三方验收
+
+[本轮源码 0728396033fd0b8810f2640ffa34aa2c88112220](https://github.com/waiwaiwsi/Observer/commit/0728396033fd0b8810f2640ffa34aa2c88112220) · [构建、13 项回归、哈希与工具版本](a-evidence/static-regression.txt) · [dot 07:30 复核](https://github.com/waiwaiwsi/Observer/blob/5bf6f531b29e99a20a0503e525250db3dc041a7f/docs/dot/m1/a-acceptance-review.md) · [现行资源规范](https://github.com/waiwaiwsi/Observer/blob/5bf6f531b29e99a20a0503e525250db3dc041a7f/docs/chatgpt/resource-management.md)
+
+**Codex 自测通过，申请独立复验。** 本节更新旧版静态状态、方向口径与资源结论。夜间临时程序已结束。M1-B 仍为 RC2 纸面方案，未开发。以下历史记录保留原貌。
+
+### 修复范围
+
+- 固定拓扑 Clock 现在拥有独立 Inventory。材料保存不可重用的 64 位 ID、显式 X/Y 和活化态；运动只读该清单。几何边用槽位，显式出、入、弱端口用材料 ID。构造时校验占位、重复 ID、尺寸和活化冲突，保存初始 U。重演中按拓扑复算端口与能量。未添加反应或改变抽样、移动率、种子和观察时间。
+- 新增 a.inventory。64 粒夹具中的四粒跨界链占用原材料池，另有 60 粒，全盒 32 X、32 Y，三强键 U₀=−3。整体平移后账本保持。异类弱键加一活化 U₀=−1，同类对应值为 0；重编号不改能量。重复 ID、错误端口、错误能量、已占用出端活化均须被拒。另对含活化与弱键的固定双体做内存重演。
+- 原 a.replay 在相同事件序列逐步比较观察开关、截点恢复和原始清单，覆盖姿态、链接、材料和端口。仅证明同模型内存重演；不声称持久化重启、动态化学或全局跨世界身份库。
+
+### 实测与复核办法
+
+Windows Clang 23.1.8、CMake 4.5.2、Ninja 1.13.2。新目录 build-a2，沿用下文 PATH 和 CXX，TEMP/TMP 指向该目录。无 .git 工作目录以源码对象核对，旧输入与 a039ecb 上的构建基线一致；仅修改 CMakeLists.txt、src/space.hpp、tests/space.cpp。新 Git blob 按此顺序为 0e2c7d374bf66932185377c35e7e6703332056f7、62be72628609f882044c99b03247f560c2b5b33b、7f109f6b818ff31c236d35ae5424d764f4e7efb7。
+
+```powershell
+cmake -S . -B build-a2 -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build-a2 -j2
+ctest --test-dir build-a2 -R '^a\.inventory$' -V
+ctest --test-dir build-a2 -V
+Get-FileHash build-a2/motion.csv,build-a2/chain.csv,docs/codex/m1/a-evidence/motion.csv,docs/codex/m1/a-evidence/chain.csv
+```
+
+首次专项通过。完整测试 M0 7/7、A 6/6，耗时 2.46 秒。仍为 1,104 态、12,224 边、515 个受阻事件，D_COM(16τ)=0.0656509。冻结 [motion.csv](a-evidence/motion.csv) 与 [chain.csv](a-evidence/chain.csv) 重演文件分别与原档 SHA-256 和 Git 原字节哈希一致，不重复上传相同内容。未增加统计样本。自由跳数比按三方认可的限定口径通过；端点比 1τ、4τ 的 95% 区间上沿仍为 1.226、1.217，见[方向核查](a-direction-audit.md)。
+
+完整回归中六个 A 进程自报 CPU 合计 1.65625 秒，最大单进程峰值工作集 4,714,496 字节，仅作性能参考。未启用失败的 Job 限制，未修改系统权限，未测完整进程树。旧 CPU 和 RAM 账目仍未知，详见[夜间记录](night-gates.md)。现行规范撤销阶段硬限，未变更科学阈值。请 dot 与 ChatGPT 对上述固定版本独立确认静态状态与回归，旧 12/12 不能代签本版。
+
+## 以下为历史版 433f0e2 的原始申请
+
 **自动化测试 12/12 通过。方向扩散的端点诊断仍有两项区间超界，A 整体验收未决，待 dot 和 ChatGPT 独立复核。** 仅固定拓扑的二维运动，无化学通道、外驱、输入、模板特权或复制。结果不能证明存在模板效应。依据 [执行总纲](../../chatgpt/m1/final-execution-plan.md) 和 [2.0](g0-response-and-plan-v2.md)。
 
 ## 可复核基线

@@ -1,0 +1,218 @@
+a2build exit=0 wall_seconds=6.4074985
+clang version 23.1.8 (https://github.com/llvm/llvm-project.git 8bd1f7f0e77138b8a5a310dd1d74e74510aa32a3)
+Target: x86_64-w64-windows-gnu
+Thread model: posix
+InstalledDir: D:/ObserverEnv/llvm/bin
+Configuration file: D:/ObserverEnv/llvm/bin/x86_64-w64-windows-gnu.cfg
+cmake version 4.5.2
+
+CMake suite maintained and supported by Kitware (kitware.com/cmake).
+1.13.2
+-- The CXX compiler identification is Clang 23.1.8
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: D:/ObserverEnv/llvm/bin/clang++.exe - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Configuring done (0.8s)
+-- Generating done (0.0s)
+-- Build files have been written to: D:/观察者项目/build-a2
+[1/4] Building CXX object CMakeFiles/observer_m0.dir/tests/m0.cpp.obj
+[2/4] Linking CXX executable observer_m0.exe
+[3/4] Building CXX object CMakeFiles/observer_a.dir/tests/space.cpp.obj
+[4/4] Linking CXX executable observer_a.exe
+UpdateCTestConfiguration  from :D:/观察者项目/build-a2/DartConfiguration.tcl
+Test project D:/观察者项目/build-a2
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 13
+    Start 13: a.inventory
+
+13: Test command: D:\观察者项目\build-a2\observer_a.exe "inventory"
+13: Working Directory: D:/观察者项目/build-a2
+13: Test timeout computed to be: 10000000
+13: inventory 32X 32Y chain_U=-3 active_weak_U=-1 duplicate/port/energy rejected
+13: peak_bytes 4947968 cpu_s 0
+1/1 Test #13: a.inventory ......................   Passed    0.02 sec
+
+The following tests passed:
+	a.inventory
+
+100% tests passed out of 1
+
+Total Test time (real) =   0.03 sec
+
+a2test exit=0 wall_seconds=3.1033223
+UpdateCTestConfiguration  from :D:/观察者项目/build-a2/DartConfiguration.tcl
+Test project D:/观察者项目/build-a2
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 1
+      Start  1: m0.graph
+
+1: Test command: D:\观察者项目\build-a2\observer_m0.exe "graph"
+1: Working Directory: D:/观察者项目/build-a2
+1: Test timeout computed to be: 10000000
+1: [graph] seed=20261231
+1: n=2 reachable=18 directed=66
+1: n=3 reachable=208 directed=1200
+1: n=4 reachable=3770 directed=31448
+ 1/13 Test  #1: m0.graph .........................   Passed    0.05 sec
+test 2
+      Start  2: m0.balance
+
+2: Test command: D:\观察者项目\build-a2\observer_m0.exe "balance"
+2: Working Directory: D:/观察者项目/build-a2
+2: Test timeout computed to be: 10000000
+2: [balance] seed=20261231
+2: vessel seed=99417 recovery=0 duration=39820.7 TV=0.00323927
+2: vessel seed=99417 recovery=1 duration=39767.1 TV=0.00599071
+2: wait=0.248633 fast=0.749285
+2: 2 state=0 occupancy=0.333763 forward=100000 reverse=100000 net=0
+2: 2 state=1 occupancy=0.666237 forward=100000 reverse=100000 net=0
+2: 3 state=0 occupancy=0.142182 forward=33381 reverse=33445 net=-0.00109337
+2: 3 state=1 occupancy=0.285659 forward=33213 reverse=33278 net=-0.00111046
+2: 3 state=2 occupancy=0.572159 forward=33309 reverse=33374 net=-0.00111046
+ 2/13 Test  #2: m0.balance .......................   Passed    0.31 sec
+test 3
+      Start  3: m0.drive
+
+3: Test command: D:\观察者项目\build-a2\observer_m0.exe "drive"
+3: Working Directory: D:/观察者项目/build-a2
+3: Test timeout computed to be: 10000000
+3: [drive] seed=20261231
+3: on=0 pumps=0 U=-9 Q=-9 W=0
+3: on=1 pumps=1262 U=-12 Q=-2536 W=2524
+3: on=0 pumps=0 U=-12 Q=-2536 W=2524
+ 3/13 Test  #3: m0.drive .........................   Passed    0.10 sec
+test 4
+      Start  4: m0.replay
+
+4: Test command: D:\观察者项目\build-a2\observer_m0.exe "replay"
+4: Working Directory: D:/观察者项目/build-a2
+4: Test timeout computed to be: 10000000
+4: [replay] seed=20261231
+4: saved=10000 bytes=334269 continued=10000 tamper=#42
+ 4/13 Test  #4: m0.replay ........................   Passed    0.19 sec
+test 5
+      Start  5: m0.detector
+
+5: Test command: D:\观察者项目\build-a2\observer_m0.exe "detector"
+5: Working Directory: D:/观察者项目/build-a2
+5: Test timeout computed to be: 10000000
+5: [detector] seed=20261231
+5: fork=1 negatives=7 false_edges=0
+ 5/13 Test  #5: m0.detector ......................   Passed    0.01 sec
+test 6
+      Start  6: m0.history
+
+6: Test command: D:\观察者项目\build-a2\observer_m0.exe "history"
+6: Working Directory: D:/观察者项目/build-a2
+6: Test timeout computed to be: 10000000
+6: [history] seed=20261231
+6: empty IDs preserved; absent ID distinct; late mark OK
+6: p:A->B ancestry:A->C->D extinct=C,D
+ 6/13 Test  #6: m0.history .......................   Passed    0.02 sec
+test 7
+      Start  7: m0.references
+
+7: Test command: D:\观察者项目\build-a2\observer_m0.exe "references"
+7: Working Directory: D:/观察者项目/build-a2
+7: Test timeout computed to be: 10000000
+7: [references] seed=20261231
+7: acetic acid dG(cal/mol)=-4487.71 K=1947.66 pD(Pa)=1.9222
+7: DA relative rates 0,5,10,20 mM: 1 5.17193 6.9 9.34386 
+ 7/13 Test  #7: m0.references ....................   Passed    0.01 sec
+test 8
+      Start  8: a.geometry
+
+8: Test command: D:\观察者项目\build-a2\observer_a.exe "geometry"
+8: Working Directory: D:/观察者项目/build-a2
+8: Test timeout computed to be: 10000000
+8: peak_bytes 4329472 cpu_s 0
+ 8/13 Test  #8: a.geometry .......................   Passed    0.01 sec
+test 9
+      Start  9: a.reversibility
+
+9: Test command: D:\观察者项目\build-a2\observer_a.exe "reversibility"
+9: Working Directory: D:/观察者项目/build-a2
+9: Test timeout computed to be: 10000000
+9: states 1104 edges 12224
+9: peak_bytes 4329472 cpu_s 0.375
+ 9/13 Test  #9: a.reversibility ..................   Passed    0.39 sec
+test 10
+      Start 10: a.chain
+
+10: Test command: D:\观察者项目\build-a2\observer_a.exe "chain"
+10: Working Directory: D:/观察者项目/build-a2
+10: Test timeout computed to be: 10000000
+10: COM D(16) 0.0656509
+10: peak_bytes 4485120 cpu_s 0.203125
+10/13 Test #10: a.chain ..........................   Passed    0.18 sec
+test 11
+      Start 11: a.replay
+
+11: Test command: D:\观察者项目\build-a2\observer_a.exe "replay"
+11: Working Directory: D:/观察者项目/build-a2
+11: Test timeout computed to be: 10000000
+11: blocked 515
+11: peak_bytes 4714496 cpu_s 0.828125
+11/13 Test #11: a.replay .........................   Passed    0.83 sec
+test 12
+      Start 12: a.diffusion
+
+12: Test command: D:\观察者项目\build-a2\observer_a.exe "diffusion"
+12: Working Directory: D:/观察者项目/build-a2
+12: Test timeout computed to be: 10000000
+12: 256 t=1 D/D0 1.09766 [0.917006,1.27831] Dr/Dr0 0.857807 [0.692597,1.02302] Dx/Dy 0.823944 [0.627164,1.02072] 
+12: 256 t=4 D/D0 0.94043 [0.795328,1.08553] Dr/Dr0 0.890638 [0.739995,1.04128] Dx/Dy 0.925725 [0.803954,1.0475] 
+12: 256 t=16 D/D0 0.959473 [0.841391,1.07755] Dr/Dr0 1.02286 [0.863802,1.18192] Dx/Dy 0.973635 [0.916707,1.03056] 
+12: 2048 t=1 D/D0 1.00537 [0.944942,1.0658] Dr/Dr0 1.02482 [0.958841,1.0908] Dx/Dy 1.01845 [0.93431,1.10258] 
+12: 2048 t=4 D/D0 1.0033 [0.956766,1.04983] Dr/Dr0 0.973053 [0.91244,1.03367] Dx/Dy 1.01351 [0.970214,1.05681] 
+12: 2048 t=16 D/D0 0.985626 [0.942493,1.02876] Dr/Dr0 0.98768 [0.926632,1.04873] Dx/Dy 1.00965 [0.987897,1.0314] 
+12: peak_bytes 4415488 cpu_s 0.234375
+12/13 Test #12: a.diffusion ......................   Passed    0.29 sec
+test 13
+      Start 13: a.inventory
+
+13: Test command: D:\观察者项目\build-a2\observer_a.exe "inventory"
+13: Working Directory: D:/观察者项目/build-a2
+13: Test timeout computed to be: 10000000
+13: inventory 32X 32Y chain_U=-3 active_weak_U=-1 duplicate/port/energy rejected
+13: peak_bytes 4476928 cpu_s 0.015625
+13/13 Test #13: a.inventory ......................   Passed    0.01 sec
+
+100% tests passed out of 13
+
+Total Test time (real) =   2.46 sec
+0e2c7d374bf66932185377c35e7e6703332056f7
+62be72628609f882044c99b03247f560c2b5b33b
+7f109f6b818ff31c236d35ae5424d764f4e7efb7
+a44c1d1f4fa5c8d1b1e54a3513193d0f92dd2e65
+40ac3734414f1bd0257b41b53db753b0022470cd
+a44c1d1f4fa5c8d1b1e54a3513193d0f92dd2e65
+40ac3734414f1bd0257b41b53db753b0022470cd
+
+Algorithm : SHA256
+Hash      : 37EB783C0DF5DB001B5AADD5C9436D63259A73EC65CD9C7CEACDDBE0C37D2052
+Path      : D:\观察者项目\build-a2\motion.csv
+
+Algorithm : SHA256
+Hash      : EAFC110BF7B2B38576B66668BDBFBC9BE948C65962D9F3337258114B66404A23
+Path      : D:\观察者项目\build-a2\chain.csv
+
+Algorithm : SHA256
+Hash      : 37EB783C0DF5DB001B5AADD5C9436D63259A73EC65CD9C7CEACDDBE0C37D2052
+Path      : D:\观察者项目\docs\codex\m1\a-evidence\motion.csv
+
+Algorithm : SHA256
+Hash      : EAFC110BF7B2B38576B66668BDBFBC9BE948C65962D9F3337258114B66404A23
+Path      : D:\观察者项目\docs\codex\m1\a-evidence\chain.csv
