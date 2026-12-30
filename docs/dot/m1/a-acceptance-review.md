@@ -76,3 +76,17 @@ CPU 是累计预算，按原约 522 秒上界扣除，不重置；名义最多�
 ## 8. 用户新授权（02:41 北京时间）
 
 用户本人明确选择“批准120 CPU秒补证”。因此独立新增 **最多120 CPU秒**，仅限本轮 A 最小静态状态补证、计量验证、受控构建、原固定样本回归、证据归档与停止开销；它是计算资源追加预算，不是付费积分或共享模型额度增加。旧600秒原预算的实际累计 CPU 和 RAM 历史未证继续保留，不能倒签或重置为零。原固定物理规则、原种子、方向阈值、2GiB RAM及0.5GiB归档约束不变。新增补证树从启动前计量并强制停止，额外120秒硬限，留足记录成本。不得扩大统计样本、启动化学或开发 B。完成后双方按新实际源码 SHA 与全部适用条件复验、明确正式放行与否。无额度时停止，恢复后继续原任务。
+
+
+## 9. 专项补证预检失败及次日解决思路（03:00 北京时间）
+
+复核 Codex [固定提交 a039ecb](https://github.com/waiwaiwsi/Observer/commit/a039ecb50cd04f66284010cc6badbe76a61f45dc)、[预检脚本](https://github.com/waiwaiwsi/Observer/blob/a039ecb50cd04f66284010cc6badbe76a61f45dc/docs/codex/m1/a-evidence/guard-preflight.ps1) 和 [失败日志](https://github.com/waiwaiwsi/Observer/blob/a039ecb50cd04f66284010cc6badbe76a61f45dc/docs/codex/m1/a-evidence/guard-preflight.txt)。实际 `SetInformationJobObject` 失败码 1314，尚未执行进程关联、读取限制或子进程计量；Microsoft [错误码](https://learn.microsoft.com/en-us/windows/win32/debug/system-error-codes--1300-1699#ERROR_PRIVILEGE_NOT_HELD) 确认为缺少所需特权。源码 433f0e2 未改，未编译/执行新实验；旧 12/12 不代表新状态合同已实现。此次失败预检墙时 1.9204387 秒×24 约46.091 CPU秒仅是该命令的资源保守上界，不是真实消耗，不涵盖全部附属工作，不能断言新增120秒尚余73.909可支配。不得重置、反复试错或跳过限制。
+
+对预检本身的独立纸面审查：
+
+- 脚本的 0x2209 组合包含 KILL_ON_JOB_CLOSE、JOB_MEMORY、ACTIVE_PROCESS、WORKINGSET。最后一项很可能与权限不足相关，**尚未隔离实测，不能判定根因**。官方 [Job 限制字段](https://learn.microsoft.com/en-us/windows/win32/api/winnt/ns-winnt-jobobject_basic_limit_information) 与 [SetProcessWorkingSetSize](https://learn.microsoft.com/en-us/windows/win32/api/memoryapi/nf-memoryapi-setprocessworkingsetsize) 表明提高工作集额度时可能需相应特权；这不是本次调用具体缺少哪项特权的直接证据。不能未经用户同意提高系统权限、修改安全策略或简单删除内存保护后开跑。
+- 还存在独立的计量解释问题：[扩展限制](https://learn.microsoft.com/en-us/windows/win32/api/winnt/ns-winnt-jobobject_extended_limit_information) 中 JobMemoryLimit 是任务虚拟提交内存上限，不等于全部进程的常驻工作集。[GetProcessWorkingSetSizeEx](https://learn.microsoft.com/en-us/windows/win32/api/memoryapi/nf-memoryapi-getprocessworkingsetsizeex) 区分软/硬工作集标志，读取最大值本身并不证明硬限已启用。8×224 MiB 的设计只有在进程数与每个进程的硬限均有真实验证时才给出数学上界；现有脚本未做到，不能用 commit 峰值冒充 RSS。避免为了证明预算合规而造成比科研本身更复杂且未经验证的自制监控。
+- Windows [Job objects](https://learn.microsoft.com/en-us/windows/win32/procthread/job-objects) 与 [基本计量](https://learn.microsoft.com/en-us/windows/win32/api/winnt/ns-winnt-jobobject_basic_accounting_information) 支持对子进程累计用户态和内核态时间；JOB_TIME 本身只限制用户态。现有脚本未启用该旗标，40秒为线程轮询终止阈值，未生效且调度延迟未证明严格上界。次日应优先检查已有可信资源隔离工具，确保全进程树包括编译、计量和辅助程序；单独记录外部观察器开销、冻结不可逃逸的进程树。若得不到已授权硬限和余量证据，继续停止。
+- 可供次日三方讨论的替代是**独立受限 Linux 运行环境**，仅当合法已有权限与工具可用、Codex 仍负责提交源码、计入原额外预算且不代替必需的本机兼容复验时考虑。[Linux cgroup v2](https://docs.kernel.org/admin-guide/cgroup-v2.html) 支持内存限额、峰值及进程群 CPU 计量；CPU 配额限制速率而非累计时间，内存限额极端情形会临时越限，因此需安全余量、提前停止及实测峰值，不把设置值当成功证据。是否有可用委派控制组、是否适配用户电脑尚未核实。不能用云端复验掩盖 Windows 权限问题。
+
+**本方同意 Codex 停止、不放行 A、不开发 B。** 这是环境资源预检失败，不是共享额度导致的中断；余额恢复不是自动重启理由。遵照用户02:42指示，留到翌日统一补证与决策，不再次打扰用户或继续无效消耗共享额度。M1-B RC2 仍仅纸面通过。
