@@ -71,7 +71,11 @@ struct History {
     std::string save() const {
         std::ostringstream out;
         out<<"history1\n"<<std::setprecision(17);
-        for(auto& [id,units]:members) for(int p:units) out<<"M "<<id<<" "<<p<<"\n";
+        for(auto& [id,units]:members) {
+            // An empty object has no M rows but still owns its identity.
+            if(units.empty()) out<<"O "<<id<<"\n";
+            for(int p:units) out<<"M "<<id<<" "<<p<<"\n";
+        }
         for(auto& [p,path]:owners) for(int id:path) out<<"P "<<p<<" "<<id<<"\n";
         for(auto& [id,kids]:children) for(int k:kids) out<<"C "<<id<<" "<<k<<"\n";
         for(auto& [id,t]:ready) out<<"R "<<id<<" "<<t<<"\n";
@@ -87,7 +91,8 @@ struct History {
         while(in>>tag && tag!="end") {
             int id,x;
             require(bool(in>>id),"history id");
-            if(tag=="E") h.extinct.insert(id);
+            if(tag=="O") h.members.try_emplace(id);
+            else if(tag=="E") h.extinct.insert(id);
             else if(tag=="L") h.marked.insert(id);
             else if(tag=="R") in>>h.ready[id];
             else {

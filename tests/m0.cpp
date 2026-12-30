@@ -47,7 +47,44 @@ void graph() {
     fire(bind,0,1); fire(release,0,1); fire(bind,0,2);
     require(g[0].out==3 && g[0].weak==3,"port reuse");
 }
+void vessel_balance() {
+    std::map<Graph,double> weights;
+    std::vector<Graph> states{Graph(2)};
+    weights[states.front()]=1;
+    double normalization=1;
+    for(size_t i=0;i<states.size();++i) {
+        for(auto e:channels(states[i],false)) {
+            auto g=product(states[i],e);
+            double w=std::exp2(-energy(g));
+            if(weights.emplace(g,w).second) {
+                normalization+=w;
+                states.push_back(g);
+            }
+        }
+    }
+    require(states.size()==18,"two-unit state count");
+    Vessel v(2,99417);
+    for(bool recovery:{false,true}) {
+        if(recovery) for(int i=0;i<20000;++i) v.step(true);
+        for(int i=0;i<2000;++i) v.step(false);
+        std::map<Graph,double> dwell;
+        double start=v.time;
+        for(int i=0;i<200000;++i) {
+            // Credit the waiting interval to the state before the jump.
+            auto& bin=dwell[v.graph];
+            double before=v.time;
+            v.step(false);
+            bin+=v.time-before;
+        }
+        double duration=v.time-start, tv=0;
+        for(auto& [g,w]:weights)
+            tv+=0.5*std::abs(dwell[g]/duration-w/normalization);
+        std::cout<<"vessel seed=99417 recovery="<<recovery<<" duration="<<duration<<" TV="<<tv<<"\n";
+        near(tv,0,.02);
+    }
+}
 void balance() {
+    vessel_balance();
     std::mt19937_64 rng(seed);
     double wait=0; int fast=0;
     constexpr int N=200000;
@@ -146,6 +183,28 @@ void detector() {
     std::cout<<"fork=1 negatives=7 false_edges=0\n";
 }
 void history() {
+    const std::string legacy="history1\nM 2 20\nend\n";
+    require(History::restore(legacy).save()==legacy,"legacy snapshot");
+    History single;
+    single.members={{1,{99}},{2,{20}}};
+    single.transfer(99,1,2);
+    single.extinct.insert(1);
+    single.marked.insert(1);
+    auto restored=History::restore(single.save());
+    require(restored.members.contains(1),"empty source ID lost on restore");
+    require(restored.members==single.members && !restored.members.contains(3)
+            && restored.extinct==single.extinct && restored.marked==single.marked
+            && restored.owners==single.owners,"single transfer round trip");
+    single.marked.clear();
+    single.members[7]={}; // Never held material, no other references.
+    restored=History::restore(single.save());
+    require(restored.members==single.members,"identity depends on labels or history");
+    restored.marked.insert(1);
+    restored=History::restore(restored.save());
+    require(restored.marked.contains(1) && restored.extinct.contains(1)
+            && restored.members.at(1).empty() && restored.members.at(7).empty()
+            && restored.owners.at(99)==std::vector{1,2},"empty late mark");
+    std::cout<<"empty IDs preserved; absent ID distinct; late mark OK\n";
     auto h=fixture();
     h.members[1].insert(99);
     h.transfer(99,1,4);
