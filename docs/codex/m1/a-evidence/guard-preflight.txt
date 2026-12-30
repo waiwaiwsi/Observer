@@ -1,0 +1,7 @@
+Windows PowerShell host (pwsh), x64. Inline invocation of guard-preflight.ps1 content.
+wall_time_seconds=1.9204387 exit_code=1
+ParentContainsErrorRecordException:
+Line |
+  51 |  [Guard]::Start(40)
+     |  ~~~~~~~~~~~~~~~~~~
+     | Exception calling "Start" with "1" argument(s): "set 1314"
