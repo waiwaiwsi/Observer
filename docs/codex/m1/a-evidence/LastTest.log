@@ -1,10 +1,10 @@
-Start testing: Dec 31 02:15 ï¿½Ð¹ï¿½ï¿½ï¿½×¼Ê±ï¿½ï¿½
+Start testing: Dec 31 02:15 ÖÐ¹ú±ê×¼Ê±¼ä
 ----------------------------------------------------------
 1/12 Testing: m0.graph
 1/12 Test: m0.graph
 Command: "D:/è§‚å¯Ÿè€…é¡¹ç›®/build-a1/observer_m0.exe" "graph"
 Directory: D:/è§‚å¯Ÿè€…é¡¹ç›®/build-a1
-"m0.graph" start time: Dec 31 02:15 ï¿½Ð¹ï¿½ï¿½ï¿½×¼Ê±ï¿½ï¿½
+"m0.graph" start time: Dec 31 02:15 ÖÐ¹ú±ê×¼Ê±¼ä
 Output:
 ----------------------------------------------------------
 [graph] seed=20261231
@@ -15,7 +15,7 @@ n=4 reachable=3770 directed=31448
 Test time =   0.04 sec
 ----------------------------------------------------------
 Test Passed.
-"m0.graph" end time: Dec 31 02:15 ï¿½Ð¹ï¿½ï¿½ï¿½×¼Ê±ï¿½ï¿½
+"m0.graph" end time: Dec 31 02:15 ÖÐ¹ú±ê×¼Ê±¼ä
 "m0.graph" time elapsed: 00:00:00
 ----------------------------------------------------------
 
@@ -23,7 +23,7 @@ Test Passed.
 2/12 Test: m0.balance
 Command: "D:/è§‚å¯Ÿè€…é¡¹ç›®/build-a1/observer_m0.exe" "balance"
 Directory: D:/è§‚å¯Ÿè€…é¡¹ç›®/build-a1
-"m0.balance" start time: Dec 31 02:15 ï¿½Ð¹ï¿½ï¿½ï¿½×¼Ê±ï¿½ï¿½
+"m0.balance" start time: Dec 31 02:15 ÖÐ¹ú±ê×¼Ê±¼ä
 Output:
 ----------------------------------------------------------
 [balance] seed=20261231
@@ -39,7 +39,7 @@ wait=0.248633 fast=0.749285
 Test time =   0.36 sec
 ----------------------------------------------------------
 Test Passed.
-"m0.balance" end time: Dec 31 02:15 ï¿½Ð¹ï¿½ï¿½ï¿½×¼Ê±ï¿½ï¿½
+"m0.balance" end time: Dec 31 02:15 ÖÐ¹ú±ê×¼Ê±¼ä
 "m0.balance" time elapsed: 00:00:00
 ----------------------------------------------------------
 
@@ -47,7 +47,7 @@ Test Passed.
 3/12 Test: m0.drive
 Command: "D:/è§‚å¯Ÿè€…é¡¹ç›®/build-a1/observer_m0.exe" "drive"
 Directory: D:/è§‚å¯Ÿè€…é¡¹ç›®/build-a1
-"m0.drive" start time: Dec 31 02:15 ï¿½Ð¹ï¿½ï¿½ï¿½×¼Ê±ï¿½ï¿½
+"m0.drive" start time: Dec 31 02:15 ÖÐ¹ú±ê×¼Ê±¼ä
 Output:
 ----------------------------------------------------------
 [drive] seed=20261231
@@ -58,7 +58,7 @@ on=0 pumps=0 U=-12 Q=-2536 W=2524
 Test time =   0.10 sec
 ----------------------------------------------------------
 Test Passed.
-"m0.drive" end time: Dec 31 02:15 ï¿½Ð¹ï¿½ï¿½ï¿½×¼Ê±ï¿½ï¿½
+"m0.drive" end time: Dec 31 02:15 ÖÐ¹ú±ê×¼Ê±¼ä
 "m0.drive" time elapsed: 00:00:00
 ----------------------------------------------------------
 
@@ -66,7 +66,7 @@ Test Passed.
 4/12 Test: m0.replay
 Command: "D:/è§‚å¯Ÿè€…é¡¹ç›®/build-a1/observer_m0.exe" "replay"
 Directory: D:/è§‚å¯Ÿè€…é¡¹ç›®/build-a1
-"m0.replay" start time: Dec 31 02:15 ï¿½Ð¹ï¿½ï¿½ï¿½×¼Ê±ï¿½ï¿½
+"m0.replay" start time: Dec 31 02:15 ÖÐ¹ú±ê×¼Ê±¼ä
 Output:
 ----------------------------------------------------------
 [replay] seed=20261231
@@ -75,7 +75,7 @@ saved=10000 bytes=334269 continued=10000 tamper=#42
 Test time =   0.17 sec
 ----------------------------------------------------------
 Test Passed.
-"m0.replay" end time: Dec 31 02:15 ï¿½Ð¹ï¿½ï¿½ï¿½×¼Ê±ï¿½ï¿½
+"m0.replay" end time: Dec 31 02:15 ÖÐ¹ú±ê×¼Ê±¼ä
 "m0.replay" time elapsed: 00:00:00
 ----------------------------------------------------------
 
@@ -83,7 +83,7 @@ Test Passed.
 5/12 Test: m0.detector
 Command: "D:/è§‚å¯Ÿè€…é¡¹ç›®/build-a1/observer_m0.exe" "detector"
 Directory: D:/è§‚å¯Ÿè€…é¡¹ç›®/build-a1
-"m0.detector" start time: Dec 31 02:15 ï¿½Ð¹ï¿½ï¿½ï¿½×¼Ê±ï¿½ï¿½
+"m0.detector" start time: Dec 31 02:15 ÖÐ¹ú±ê×¼Ê±¼ä
 Output:
 ----------------------------------------------------------
 [detector] seed=20261231
@@ -92,7 +92,7 @@ fork=1 negatives=7 false_edges=0
 Test time =   0.02 sec
 ----------------------------------------------------------
 Test Passed.
-"m0.detector" end time: Dec 31 02:15 ï¿½Ð¹ï¿½ï¿½ï¿½×¼Ê±ï¿½ï¿½
+"m0.detector" end time: Dec 31 02:15 ÖÐ¹ú±ê×¼Ê±¼ä
 "m0.detector" time elapsed: 00:00:00
 ----------------------------------------------------------
 
@@ -100,7 +100,7 @@ Test Passed.
 6/12 Test: m0.history
 Command: "D:/è§‚å¯Ÿè€…é¡¹ç›®/build-a1/observer_m0.exe" "history"
 Directory: D:/è§‚å¯Ÿè€…é¡¹ç›®/build-a1
-"m0.history" start time: Dec 31 02:15 ï¿½Ð¹ï¿½ï¿½ï¿½×¼Ê±ï¿½ï¿½
+"m0.history" start time: Dec 31 02:15 ÖÐ¹ú±ê×¼Ê±¼ä
 Output:
 ----------------------------------------------------------
 [history] seed=20261231
@@ -110,7 +110,7 @@ p:A->B ancestry:A->C->D extinct=C,D
 Test time =   0.01 sec
 ----------------------------------------------------------
 Test Passed.
-"m0.history" end time: Dec 31 02:15 ï¿½Ð¹ï¿½ï¿½ï¿½×¼Ê±ï¿½ï¿½
+"m0.history" end time: Dec 31 02:15 ÖÐ¹ú±ê×¼Ê±¼ä
 "m0.history" time elapsed: 00:00:00
 ----------------------------------------------------------
 
@@ -118,7 +118,7 @@ Test Passed.
 7/12 Test: m0.references
 Command: "D:/è§‚å¯Ÿè€…é¡¹ç›®/build-a1/observer_m0.exe" "references"
 Directory: D:/è§‚å¯Ÿè€…é¡¹ç›®/build-a1
-"m0.references" start time: Dec 31 02:15 ï¿½Ð¹ï¿½ï¿½ï¿½×¼Ê±ï¿½ï¿½
+"m0.references" start time: Dec 31 02:15 ÖÐ¹ú±ê×¼Ê±¼ä
 Output:
 ----------------------------------------------------------
 [references] seed=20261231
@@ -128,7 +128,7 @@ DA relative rates 0,5,10,20 mM: 1 5.17193 6.9 9.34386
 Test time =   0.01 sec
 ----------------------------------------------------------
 Test Passed.
-"m0.references" end time: Dec 31 02:15 ï¿½Ð¹ï¿½ï¿½ï¿½×¼Ê±ï¿½ï¿½
+"m0.references" end time: Dec 31 02:15 ÖÐ¹ú±ê×¼Ê±¼ä
 "m0.references" time elapsed: 00:00:00
 ----------------------------------------------------------
 
@@ -136,7 +136,7 @@ Test Passed.
 8/12 Test: a.geometry
 Command: "D:/è§‚å¯Ÿè€…é¡¹ç›®/build-a1/observer_a.exe" "geometry"
 Directory: D:/è§‚å¯Ÿè€…é¡¹ç›®/build-a1
-"a.geometry" start time: Dec 31 02:15 ï¿½Ð¹ï¿½ï¿½ï¿½×¼Ê±ï¿½ï¿½
+"a.geometry" start time: Dec 31 02:15 ÖÐ¹ú±ê×¼Ê±¼ä
 Output:
 ----------------------------------------------------------
 peak_bytes 4337664 cpu_s 0
@@ -144,7 +144,7 @@ peak_bytes 4337664 cpu_s 0
 Test time =   0.01 sec
 ----------------------------------------------------------
 Test Passed.
-"a.geometry" end time: Dec 31 02:15 ï¿½Ð¹ï¿½ï¿½ï¿½×¼Ê±ï¿½ï¿½
+"a.geometry" end time: Dec 31 02:15 ÖÐ¹ú±ê×¼Ê±¼ä
 "a.geometry" time elapsed: 00:00:00
 ----------------------------------------------------------
 
@@ -152,7 +152,7 @@ Test Passed.
 9/12 Test: a.reversibility
 Command: "D:/è§‚å¯Ÿè€…é¡¹ç›®/build-a1/observer_a.exe" "reversibility"
 Directory: D:/è§‚å¯Ÿè€…é¡¹ç›®/build-a1
-"a.reversibility" start time: Dec 31 02:15 ï¿½Ð¹ï¿½ï¿½ï¿½×¼Ê±ï¿½ï¿½
+"a.reversibility" start time: Dec 31 02:15 ÖÐ¹ú±ê×¼Ê±¼ä
 Output:
 ----------------------------------------------------------
 states 1104 edges 12224
@@ -161,7 +161,7 @@ peak_bytes 4317184 cpu_s 0.328125
 Test time =   0.33 sec
 ----------------------------------------------------------
 Test Passed.
-"a.reversibility" end time: Dec 31 02:15 ï¿½Ð¹ï¿½ï¿½ï¿½×¼Ê±ï¿½ï¿½
+"a.reversibility" end time: Dec 31 02:15 ÖÐ¹ú±ê×¼Ê±¼ä
 "a.reversibility" time elapsed: 00:00:00
 ----------------------------------------------------------
 
@@ -169,7 +169,7 @@ Test Passed.
 10/12 Test: a.chain
 Command: "D:/è§‚å¯Ÿè€…é¡¹ç›®/build-a1/observer_a.exe" "chain"
 Directory: D:/è§‚å¯Ÿè€…é¡¹ç›®/build-a1
-"a.chain" start time: Dec 31 02:15 ï¿½Ð¹ï¿½ï¿½ï¿½×¼Ê±ï¿½ï¿½
+"a.chain" start time: Dec 31 02:15 ÖÐ¹ú±ê×¼Ê±¼ä
 Output:
 ----------------------------------------------------------
 COM D(16) 0.0656509
@@ -178,7 +178,7 @@ peak_bytes 4485120 cpu_s 0.171875
 Test time =   0.19 sec
 ----------------------------------------------------------
 Test Passed.
-"a.chain" end time: Dec 31 02:15 ï¿½Ð¹ï¿½ï¿½ï¿½×¼Ê±ï¿½ï¿½
+"a.chain" end time: Dec 31 02:15 ÖÐ¹ú±ê×¼Ê±¼ä
 "a.chain" time elapsed: 00:00:00
 ----------------------------------------------------------
 
@@ -186,7 +186,7 @@ Test Passed.
 11/12 Test: a.replay
 Command: "D:/è§‚å¯Ÿè€…é¡¹ç›®/build-a1/observer_a.exe" "replay"
 Directory: D:/è§‚å¯Ÿè€…é¡¹ç›®/build-a1
-"a.replay" start time: Dec 31 02:15 ï¿½Ð¹ï¿½ï¿½ï¿½×¼Ê±ï¿½ï¿½
+"a.replay" start time: Dec 31 02:15 ÖÐ¹ú±ê×¼Ê±¼ä
 Output:
 ----------------------------------------------------------
 blocked 515
@@ -195,7 +195,7 @@ peak_bytes 4694016 cpu_s 0.734375
 Test time =   0.74 sec
 ----------------------------------------------------------
 Test Passed.
-"a.replay" end time: Dec 31 02:15 ï¿½Ð¹ï¿½ï¿½ï¿½×¼Ê±ï¿½ï¿½
+"a.replay" end time: Dec 31 02:15 ÖÐ¹ú±ê×¼Ê±¼ä
 "a.replay" time elapsed: 00:00:00
 ----------------------------------------------------------
 
@@ -203,7 +203,7 @@ Test Passed.
 12/12 Test: a.diffusion
 Command: "D:/è§‚å¯Ÿè€…é¡¹ç›®/build-a1/observer_a.exe" "diffusion"
 Directory: D:/è§‚å¯Ÿè€…é¡¹ç›®/build-a1
-"a.diffusion" start time: Dec 31 02:15 ï¿½Ð¹ï¿½ï¿½ï¿½×¼Ê±ï¿½ï¿½
+"a.diffusion" start time: Dec 31 02:15 ÖÐ¹ú±ê×¼Ê±¼ä
 Output:
 ----------------------------------------------------------
 256 t=1 D/D0 1.09766 [0.917006,1.27831] Dr/Dr0 0.857807 [0.692597,1.02302] Dx/Dy 0.823944 [0.627164,1.02072] 
@@ -217,8 +217,8 @@ peak_bytes 4411392 cpu_s 0.265625
 Test time =   0.27 sec
 ----------------------------------------------------------
 Test Passed.
-"a.diffusion" end time: Dec 31 02:15 ï¿½Ð¹ï¿½ï¿½ï¿½×¼Ê±ï¿½ï¿½
+"a.diffusion" end time: Dec 31 02:15 ÖÐ¹ú±ê×¼Ê±¼ä
 "a.diffusion" time elapsed: 00:00:00
 ----------------------------------------------------------
 
-End testing: Dec 31 02:15 ï¿½Ð¹ï¿½ï¿½ï¿½×¼Ê±ï¿½ï¿½
+End testing: Dec 31 02:15 ÖÐ¹ú±ê×¼Ê±¼ä
