@@ -13,19 +13,19 @@
 
 自然选择并非第五条全局评分规则。局部环境可以让同一结构在一处稳定、另一处解体；竞争通过实际资源/空间得失形成。能维持的个体也可能没有复制机会；随机变异和漂变可能让原先有优势的分支消失。上述是设计约束，不是已经足以产生生命的数学证明。
 
-## 2. 旧资料重新排序
+## 2. 目前最值得验证的已有实现
 
-| 优先级 | 保留资料及如何使用 |
-|---|---|
-| 核心候选 | Squirm3：有空间粒子、局部成键与模板复制实验，先比较是否足够简单；PPS/Particle Life：运动与聚集对照，不能仅凭形态认定复制遗传；cuBFF、Outlier、GARD、CatReNet、Stringmol、Linear Enzymes：研究起源、催化、遗传与反应证据，不把不同体系合并成已经成立的一条生命史。 |
-| 核心验证与追踪 | ALife 数据标准、Empirical、HOOMD 的持久标识思路；SQLite 本地事件索引、GSD/Box2D 回放方法；MODES、Taylor 的开放式演化条件和分类研究。先用简单事件/索引与适量快照；只在实测需要时引入更多框架。tskit 的简化机制不能删掉标记与相关灭绝历史。 |
-| 第二阶段参考 | ProtoEvo、ALIEN、Biomaker CA、DISHTINY、Flow-Lenia、Evolve4、LifeEngine、Biosim4 等：它们对身体、分工、局部能量/资源与生态很有价值，但一般已有复制或细胞机制。可用作有生命阳性对照及机制参考，不作为无生命起源的证据。不要求接入这些引擎。Primordial-Sim、Bibites、OneZoom 优先参考观察与可视化。 |
-| 必要时再用 | [MØD、RDKit](atom-mapped-chemistry.md)、Cantera、ReaDDy2、LAMMPS/ReaxFF：离线化学、映射与反应校验，或小型物理参照。FastChem、VPLanet、ExoPlaSim、Gaia Maker、Madingley 后期用于星球区域约束/尺度研究，不能默认全量引入。已有行星预设需求仍保留。 |
-| 降为反例或后期参考 | Karl Sims、Evolution Gym 的任务目标优化不能作为自然选择内核。Thrive 的 Auto-Evo 评分、指定行为和定向变异也不直接复用为演化机制。Planetary Life、The Sapling 主要参考观感。 |
+| 候选（许可与证据） | 可复用的部分 | 不能替代的需求 |
+|---|---|---|
+| [Squirm3](https://github.com/timhutton/squirm3)（GPL-3.0）· [Hutton 2002 原论文](https://doi.org/10.1162/106454602321202417) · [作者演示](https://timhutton.github.io/squirm3) | 显式成键、邻域运动、粒子局部反应。论文实验 3 为 100×100 随机原子、无植入复制分子，报告复制、变异和短分子竞争。适合验证空间内核与无播种复制。 | 人为模板规则、扰动及不活跃团块清理；非真实元素化学/开放式复杂性。2007 现有源码不一定复现 2002 实验，需验证。 |
+| [Outlier](https://github.com/AdjacentLab/outlier)（MIT）· [论文](https://doi.org/10.1162/artl_a_00449) · [因果追踪研究与实现](https://github.com/Hintzelab/RethinkingSelfReplication)（MIT）· [论文](https://www.nature.com/articles/s44260-026-00074-2) | 稀疏随机初态与固定 CA 规则产生不同尺度的复制结构；可直接评估因果追踪算法，区分祖先产生的副本和独立出现的相似图形。 | 固定规则由遗传编程搜索；视频为种子起点。格点无真实守恒原子，不作为最终内核。 |
+| [cuBFF](https://github.com/paradigms-of-intelligence/cubff) · [Computational Life 论文](https://arxiv.org/abs/2406.19108) · [后续研究](https://arxiv.org/abs/2607.01483) | 从随机程序产生自复制；可对照首次出现与大规模扩散的不同条件。 | 数字程序化学，不是真实分子；许可及版本在复用前确认。 |
+| [PPS](https://github.com/fzipp/pps) · [论文](https://pmc.ncbi.nlm.nih.gov/articles/PMC5346932/) · [作者视频](https://www.youtube.com/watch?v=makaJpLvbow) | 极简邻域方向规则产生聚集、维持和分裂，可作为低成本形态负对照。 | 仅凭形态分裂不能证明遗传。 |
+| [GARD 论文](https://www.sciencedirect.com/science/article/pii/S2666386423001522) · [代码](https://github.com/Amitmiti/GARD-model) · [遗传性测量](https://doi.org/10.1371/journal.pone.0140663) | 组成向量可能承载跨代信息，可借鉴扰动和母子比较方法。 | 预先给定集合、催化矩阵和尺寸分裂，不能证明自然形成；许可未核实。 |
 
-旧完整记录：[001 来源目录](2026-12-30.md) · [002 混合架构](hybrid-architecture.md) · [003 原子映射](atom-mapped-chemistry.md)。002 的首选和复杂组件现在只代表此前候选，不锁定方案。
+不要求把这些模型拼到一起。候选仅在实际满足共同状态、规则和身份约束时可替换或复用；否则用作独立基准。
 
-## 3. 新发现：最小自然选择的可证据化对照
+## 3. 自然选择及最小代谢：可证据化对照
 
 ### SELECT-ONO：Ono / Ikegami 的二维人工化学（最贴近环境筛选）
 
@@ -55,10 +55,6 @@
 
 **限制：** 组合子内置运算含义、非空间混合反应容器、有限数据结构。作者描述部分复制过程，未证明任意规则或随机种子都会起源，也未展示满足 Observer 的真实化学、分化形态和永久材料历史。
 
-### 反证筛选：Hash Chemistry
-
-[2018 原工作](https://arxiv.org/abs/1806.06628) · [2026 作者综述](https://arxiv.org/abs/2607.28219)。虽然演示多层次复杂度增长，最初模型明确以哈希函数评价适应度，故只作反例/理论背景，不作为 Observer 的底层自然选择方案。其后续变体需逐项检查是否真正去除人工评分。
-
 ## 4. 给 Codex 的最小对照实验建议（不启动）
 
 | 验证问题 | 最小条件/通过证据 |
@@ -70,4 +66,4 @@
 
 **路线建议：** 首阶段比较 Squirm3 显式局部粒子机制与 Ono 式最小空间化学哪种容易实现自然资源与物质追踪；Evoloop 证明环境选择的思想、组合化学提供无预置个体的复制对照。只选择一个运行内核；若基础实验失败，先分析失败原因，再决定增加哪一种最必要的局部规则或依赖。不预先承诺真实自然生命起源、开放式形态或具体帧率。所有早期阶段通过必要的证据后再考虑真实化学精度、宏观星球与大型界面。
 
-自动调研优先：找比上述候选更简单、可复用且覆盖更多核心需求的原始证据；同等效果下优先少依赖方案。每轮说明是替代了什么或补齐了什么，不只是增加项目数量。新增条目 SELECT-ONO、SELECT-EVOLOOP、ORIGIN-COMBINATORY、NEG-HASH-CHEM。
+自动调研优先：找比上述候选更简单、可复用且覆盖更多核心需求的原始证据；同等效果下优先少依赖方案。每轮说明是替代了什么或补齐了什么，不只是增加项目数量。所有实验报告为原作者结果，未独立复现。不为了展示效果而用外部优化算法替代自然选择。
