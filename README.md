@@ -39,57 +39,9 @@ Observer 是一个在个人电脑上运行的开放式生命演化模拟器研�
 ### Codex：后续技术选型、实现与测试
 在用户安排开发后，根据调研选择最小可行方案，验证核心机制、自然选择、追踪和性能，再逐步扩展。对预设机制、未实现目标和失败实验如实记录，不用演示效果代替验证。当前不要求立即开始开发。
 
-## 已知参考项目
+## 当前有效调研
 
-下列链接来自前期讨论。各项目的初始条件和目标不同，不能把它们分别展示的现象合并成已经实现的完整演化过程。表中记录的是可借鉴之处，未逐项独立复现。
+- [核心演化研究：无预置生命、最小规则与自然选择](docs/research/minimal-natural-selection.md)：候选模型、初态、证据及限制；优先寻找可以复用的最简方案。
+- [工程实现参考：局部内核、永久追踪、环境及按需组件](docs/research/hybrid-architecture.md)：实际复用接口、历史与成本，以及必要时扩展的机制。
 
-### 物质、粒子与复制现象
-
-| 项目与原始资料 | 值得关注的地方 | 适用边界 |
-| --- | --- | --- |
-| [PPS 论文](https://pmc.ncbi.nlm.nih.gov/articles/PMC5346932/) · [开源实现](https://github.com/fzipp/pps) · [作者演示](https://www.youtube.com/watch?v=makaJpLvbow) | 相同粒子根据邻居的数量和方位转向，出现聚集、维持和分裂现象 | 类似细胞的形状和分裂，单独看不足以证明存在可遗传的差异 |
-| [Computational Life 论文](https://arxiv.org/abs/2406.19108) · [cuBFF 源码](https://github.com/paradigms-of-intelligence/cubff) · [后续研究](https://arxiv.org/abs/2607.01483) | 随机程序相互作用后可出现自我复制。后续研究区分了复制者首次出现与大规模扩散 | 研究对象为数字程序，不能直接外推到真实分子 |
-| [Particle Life 源码](https://github.com/tom-mohr/particle-life) · [物理计算文件](https://github.com/tom-mohr/particle-life/blob/main/src/main/java/com/particle_life/Physics.java) · [作者讲解](https://www.youtube.com/watch?v=scvuli-zcRc) | 粒子作用、空间分区和邻域计算 | 适合研究粒子运动和效率，外形复杂不能证明生命出现 |
-| [LAMMPS / ReaxFF](https://docs.lammps.org/latest/pair_reaxff.html) · [分子识别](https://docs.lammps.org/latest/fix_reaxff_species.html) | 研究如何从成键关系识别物质变化 | 需要适用的参数，整颗行星逐原子计算不在当前目标内 |
-
-### 生物形态、生态和谱系
-
-| 项目与原始资料 | 值得关注的地方 | 适用边界 |
-| --- | --- | --- |
-| [ProtoEvo](https://github.com/DylanCope/ProtoEvo) · [技术视频](https://www.youtube.com/watch?v=fPM5_c-4uww) | 细胞连接、通信和分工，观察多细胞形态如何变化 | 开局已有能生存和繁殖的数字细胞 |
-| [The Life Engine](https://github.com/MaxRobinsonTheGreat/LifeEngine) · [在线体验](https://thelifeengine.net/) | 用增加、删除或改变方格细胞表现身体变化 | 细胞类型和繁殖规则由作者提供 |
-| [ALIEN](https://github.com/chrxh/alien) · [演化文档](https://github.com/chrxh/alien/blob/develop/resources/docs/evolution.md) · [演示](https://www.bilibili.com/video/BV1DxGQ68Eb3/) | GPU 粒子模拟、柔性身体、感知控制和生态竞争 | 典型演示已有种子细胞、基因组和建造机制 |
-| [Biosim4](https://github.com/davidrmiller/biosim4) · [作者视频](https://www.youtube.com/watch?v=N3tRFayqVtk) | 由数字基因描述小型神经网络，观察行为改变 | 实验使用指定的筛选条件 |
-| [Primordial-Sim](https://github.com/jkh2/Primordial-Sim) | 从共同祖先划分分支、绘制实时家族树、按种子重放 | 物种阈值可能改变互动规则，需要区分统计与模拟 |
-| [The Bibites 开发日志](https://thebibites.itch.io/the-bibites/devlog/809631/the-bibites-060-organs-and-science) | 谱系树、种群数量、迁徙与历史压缩 | 旧物种可能被合并，需额外考虑标记分支的长期保留 |
-| [Thrive / Auto-Evo](https://github.com/Revolutionary-Games/Thrive/blob/master/doc/auto_evo.md) | 按区域和生态位估算竞争，降低全局计算负担 | 内置评分与定向变异策略会影响结果 |
-
-### 星球与观察界面
-
-| 项目 | 参考内容 |
-| --- | --- |
-| [Gaia Maker](https://github.com/garkimasera/gaia-maker) | 温度、大气、辐射、生物量与碳循环等宏观环境数据 |
-| [Planetary Life](https://store.steampowered.com/app/2471970/Planetary_Life/?l=schinese) | 3D 星球、气候与地表视角 |
-| [The Sapling](https://store.steampowered.com/app/997380/The_Sapling/) | 生物外观和生态变化的可视化 |
-| [OneZoom](https://www.onezoom.org/life/) | 可缩放的生命树和分支导航，使用现实物种资料 |
-
-### 补充视频
-
-- [粒子模拟中文演示](https://www.bilibili.com/video/BV1v2AAzbEJ1/) · [生命引擎中文介绍](https://www.bilibili.com/video/BV11m421M7Wp/)
-- [单细胞到多细胞的早期演示](https://www.bilibili.com/video/BV1LN411D77v/) · [五个模型编写进化模拟器的对比](https://www.youtube.com/watch?v=JgSct5QfYvA)
-
-## 增量调研索引
-
-**按新版需求筛选的当前研究入口：** [最小统一规则与自然选择（预研 004）](docs/research/minimal-natural-selection.md)。优先寻找一个局部规则内核，通过有限资源、环境相互作用、自我维持、复制和遗传差异产生自然选择。不使用全局适应度或预定升级路线。旧资料保留为候选、对照与查重档案，不代表运行时依赖。
-
-- [预研 002：此前混合架构候选](docs/research/hybrid-architecture.md)：Squirm3 等工具的接口与复用分析；按新版优先级评估，不锁定架构。
-
-- [2026-12-30 · 预研 001：无生命起源、可遗传演化、物质与谱系追踪、星球环境](docs/research/2026-12-30.md)
-  - 重点：Squirm3 的随机原子起点、Outlier 的多层自复制和因果分析；补充人工化学、生命形态、化学/行星环境、长期回放、谱系数据标准和作者视频索引。
-  - 各条目记录初态、预设机制、作者报告、许可证与版本（已核实部分）、复用价值、限制及未验证问题。现阶段仍为文献及源码/项目说明调研，没有开发或独立复现。
-
-- [2026-12-30 · 预研 003：原子映射与反应规则层](docs/research/atom-mapped-chemistry.md)
-  - MØD 图重写与原子映射、RDKit 分子校验；明确离线规则与二维运行内核之间的接口，并引用真实前生物化学证据。
-
-后续调研先查本页已有参考和上述索引。相同项目的新发现引用原条目 ID，补充新证据，不重复收录。所有技术候选保持未定，直到 Codex 实验验证。
-
+只保留能够帮助实现或验证核心需求的资料。已有条目获得新证据时原位更新；被更好的方案替代或确认不适用时清理，不累积重复报告。尚未决定最终引擎或许可证，也没有启动开发和实验。
