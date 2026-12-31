@@ -1,0 +1,446 @@
+=== wold exit=0 ===
+Baseline build log resumes at step 7/10.
+[7/10] Building CXX object CMakeFiles/b_contract.dir/tests/b_contract.cpp.obj
+[8/10] Linking CXX executable b_contract.exe
+[9/10] Building CXX object CMakeFiles/b_run.dir/src/b_run.cpp.obj
+[10/10] Linking CXX executable b_run.exe
+Test project D:/观察者项目/build-w0
+      Start  1: m0.graph
+ 1/15 Test  #1: m0.graph .........................   Passed    0.05 sec
+      Start  2: m0.balance
+ 2/15 Test  #2: m0.balance .......................   Passed    0.37 sec
+      Start  3: m0.drive
+ 3/15 Test  #3: m0.drive .........................   Passed    0.10 sec
+      Start  4: m0.replay
+ 4/15 Test  #4: m0.replay ........................   Passed    0.18 sec
+      Start  5: m0.detector
+ 5/15 Test  #5: m0.detector ......................   Passed    0.01 sec
+      Start  6: m0.history
+ 6/15 Test  #6: m0.history .......................   Passed    0.02 sec
+      Start  7: m0.references
+ 7/15 Test  #7: m0.references ....................   Passed    0.01 sec
+      Start  8: a.geometry
+ 8/15 Test  #8: a.geometry .......................   Passed    0.02 sec
+      Start  9: a.reversibility
+ 9/15 Test  #9: a.reversibility ..................   Passed    0.34 sec
+      Start 10: a.chain
+10/15 Test #10: a.chain ..........................   Passed    0.18 sec
+      Start 11: a.replay
+11/15 Test #11: a.replay .........................   Passed    0.88 sec
+      Start 12: a.diffusion
+12/15 Test #12: a.diffusion ......................   Passed    0.32 sec
+      Start 13: a.inventory
+13/15 Test #13: a.inventory ......................   Passed    0.01 sec
+      Start 14: b.balance
+14/15 Test #14: b.balance ........................   Passed    3.88 sec
+      Start 15: b.contract
+15/15 Test #15: b.contract .......................   Passed    0.12 sec
+
+100% tests passed out of 15
+
+Total Test time (real) =   6.57 sec
+
+=== wm exit=0 ===
+[0/1] Re-running CMake...
+-- Configuring done (0.1s)
+-- Generating done (0.0s)
+-- Build files have been written to: D:/观察者项目/build-w0
+[1/5] Building CXX object src/planet/CMakeFiles/planet_core.dir/mesh.cpp.obj
+[2/5] Building CXX object src/planet/CMakeFiles/planet_test.dir/__/__/tests/planet/world.cpp.obj
+[3/5] Linking CXX static library src\planet\libplanet_core.a
+[4/5] Linking CXX executable src\planet\planet_test.exe
+UpdateCTestConfiguration  from :D:/观察者项目/build-w0/DartConfiguration.tcl
+Test project D:/观察者项目/build-w0
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 16
+    Start 16: w0.mesh
+
+16: Test command: D:\观察者项目\build-w0\src\planet\planet_test.exe "mesh"
+16: Working Directory: D:/观察者项目/build-w0/src/planet
+16: Test timeout computed to be: 10000000
+16: N=1 regions=6 edges=12 seams=12 relative_area_error=4.2891e-16
+16: N=2 regions=24 edges=48 seams=24 relative_area_error=7.65989e-17
+16: N=7 regions=294 edges=588 seams=84 relative_area_error=6.02816e-17
+16: N=32 regions=6144 edges=12288 seams=384 relative_area_error=8.85793e-17
+16: N=64 regions=24576 edges=49152 seams=768 relative_area_error=7.16658e-17
+16: N=128 regions=98304 edges=196608 seams=1536 relative_area_error=3.04661e-17
+1/1 Test #16: w0.mesh ..........................   Passed    0.31 sec
+
+The following tests passed:
+	w0.mesh
+
+100% tests passed out of 1
+
+Total Test time (real) =   0.33 sec
+
+=== wfirst exit=0 ===
+[0/1] Re-running CMake...
+-- Configuring done (0.1s)
+-- Generating done (0.0s)
+-- Build files have been written to: D:/观察者项目/build-w0
+[1/6] Building CXX object src/planet/CMakeFiles/planet_core.dir/world.cpp.obj
+[2/6] Building CXX object src/planet/CMakeFiles/planet_core.dir/config.cpp.obj
+[3/6] Linking CXX static library src\planet\libplanet_core.a
+[4/6] Building CXX object src/planet/CMakeFiles/planet_test.dir/__/__/tests/planet/world.cpp.obj
+[5/6] Linking CXX executable src\planet\planet_test.exe
+UpdateCTestConfiguration  from :D:/观察者项目/build-w0/DartConfiguration.tcl
+Test project D:/观察者项目/build-w0
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 16
+    Start 16: w0.mesh
+
+16: Test command: D:\观察者项目\build-w0\src\planet\planet_test.exe "mesh"
+16: Working Directory: D:/观察者项目/build-w0/src/planet
+16: Test timeout computed to be: 10000000
+16: N=1 regions=6 edges=12 seams=12 relative_area_error=4.2891e-16
+16: N=2 regions=24 edges=48 seams=24 relative_area_error=7.65989e-17
+16: N=7 regions=294 edges=588 seams=84 relative_area_error=6.02816e-17
+16: N=32 regions=6144 edges=12288 seams=384 relative_area_error=8.85793e-17
+16: N=64 regions=24576 edges=49152 seams=768 relative_area_error=7.16658e-17
+16: N=128 regions=98304 edges=196608 seams=1536 relative_area_error=3.04661e-17
+1/4 Test #16: w0.mesh ..........................   Passed    0.31 sec
+test 17
+    Start 17: w0.config
+
+17: Test command: D:\观察者项目\build-w0\src\planet\planet_test.exe "config"
+17: Working Directory: D:/观察者项目/build-w0/src/planet
+17: Test timeout computed to be: 10000000
+2/4 Test #17: w0.config ........................   Passed    0.01 sec
+test 18
+    Start 18: w0.seed
+
+18: Test command: D:\观察者项目\build-w0\src\planet\planet_test.exe "seed"
+18: Working Directory: D:/观察者项目/build-w0/src/planet
+18: Test timeout computed to be: 10000000
+3/4 Test #18: w0.seed ..........................   Passed    0.03 sec
+test 19
+    Start 19: w0.stock
+
+19: Test command: D:\观察者项目\build-w0\src\planet\planet_test.exe "stock"
+19: Working Directory: D:/观察者项目/build-w0/src/planet
+19: Test timeout computed to be: 10000000
+19: dry seed=101 wet_area=0 max_mass_error=0 volume_m3=0
+19: wet seed=202 wet_area=0.318532250308 max_mass_error=0 volume_m3=7.01255246892e+16
+19: ocean seed=303 wet_area=1 max_mass_error=1.31072e-16 volume_m3=2.00358641969e+18
+19: methane seed=404 wet_area=0.367379824667 max_mass_error=0 volume_m3=9.11286280585e+16
+4/4 Test #19: w0.stock .........................   Passed    0.13 sec
+
+The following tests passed:
+	w0.mesh
+	w0.config
+	w0.seed
+	w0.stock
+
+100% tests passed out of 4
+
+Total Test time (real) =   0.55 sec
+
+=== wcli exit=0 ===
+[0/1] Re-running CMake...
+-- Configuring done (0.1s)
+-- Generating done (0.0s)
+-- Build files have been written to: D:/观察者项目/build-w0
+[1/5] Building CXX object src/planet/CMakeFiles/planet_test.dir/__/__/tests/planet/world.cpp.obj
+[2/5] Linking CXX executable src\planet\planet_test.exe
+[3/5] Building CXX object src/planet/CMakeFiles/observer_planet.dir/main.cpp.obj
+[4/5] Linking CXX executable src\planet\observer_planet.exe
+UpdateCTestConfiguration  from :D:/观察者项目/build-w0/DartConfiguration.tcl
+Test project D:/观察者项目/build-w0
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 20
+    Start 20: w0.cli
+
+20: Test command: D:\观察者项目\build-w0\src\planet\observer_planet.exe "wet" "--n" "8" "--set" "axis" "1.6e11" "--lock" "axis" "--reroll" "123"
+20: Working Directory: D:/观察者项目/build-w0/src/planet
+20: Test timeout computed to be: 10000000
+20: schema=1 rules=1 data=1 processes=0 time_s=0 seed=123 terrain_seed=5777523539921853504 N=8 regions=384 edges=768
+20: locked=axis 
+20: mass_kg=5.8914287506455182e+24 radius_m=6176600.8130606627 gravity_m_s2=10.306881547785496 density_kg_m3=5968.7503954433196 area_m2=479412035375788.19
+20: star_mass_kg=2.0662965313944221e+30 star_radius_m=728991390.26245999 luminosity_W=3.7922373096468213e+26
+20: axis_m=160000000000 eccentricity=0.24898380940751133 periapsis_m=120162590494.79819 period_s=34242072.152709983 spin_s=82322.97158515823 synchronous=0 tilt_rad=0.009288490523313115 phase_rad=1.9863541429261709 rotation_rad=6.1039066502551833
+20: temperature_K=293.14999999999998 pressure_Pa=100000 relief_m=2940.8930514125323 bed_min_m=-1992.5886261298313 bed_max_m=1067.9541200120032 coverage=0.37051847785166009 initial_level_m=-147.70522048712181
+20: SiO2 mol=8.6836100595182911e+19 kg=5.217373432060375e+18
+20: N2 mol=1.6603762909332511e+20 kg=4.6513781414204099e+18
+20: H2O mol=4.0319530610401167e+21 kg=7.2635634394637705e+19
+20: CH4 mol=0 kg=0
+20: atoms_mol_H_C_N_O_Si 8.0639061220802335e+21 0 3.3207525818665022e+20 4.2056252622304827e+21 8.6836100595182911e+19
+1/2 Test #20: w0.cli ...........................   Passed    0.03 sec
+test 21
+    Start 21: w0.unsupported
+
+21: Test command: D:\观察者项目\build-w0\src\planet\observer_planet.exe "methane" "--set" "temperature" "293.15"
+21: Working Directory: D:/观察者项目/build-w0/src/planet
+21: Test timeout computed to be: 10000000
+21: W0: liquid anchor requires 100000 Pa and H2O 293.15 K or CH4 100 K
+2/2 Test #21: w0.unsupported ...................   Passed    0.02 sec
+
+The following tests passed:
+	w0.cli
+	w0.unsupported
+
+100% tests passed out of 2
+
+Total Test time (real) =   0.06 sec
+
+=== wlink exit=0 ===
+[0/1] Re-running CMake...
+-- Configuring done (0.1s)
+-- Generating done (0.0s)
+-- Build files have been written to: D:/观察者项目/build-w0
+[1/8] Building CXX object src/planet/CMakeFiles/planet_core.dir/world.cpp.obj
+[2/8] Building CXX object src/planet/CMakeFiles/planet_core.dir/config.cpp.obj
+[3/8] Linking CXX static library src\planet\libplanet_core.a
+[4/8] Building CXX object src/planet/CMakeFiles/planet_test.dir/__/__/tests/planet/world.cpp.obj
+[5/8] Linking CXX executable src\planet\planet_test.exe
+[6/8] Building CXX object src/planet/CMakeFiles/observer_planet.dir/main.cpp.obj
+[7/8] Linking CXX executable src\planet\observer_planet.exe
+
+    DLL Name: KERNEL32.dll
+    DLL Name: api-ms-win-crt-stdio-l1-1-0.dll
+    DLL Name: api-ms-win-crt-locale-l1-1-0.dll
+    DLL Name: api-ms-win-crt-runtime-l1-1-0.dll
+    DLL Name: api-ms-win-crt-heap-l1-1-0.dll
+    DLL Name: api-ms-win-crt-private-l1-1-0.dll
+    DLL Name: api-ms-win-crt-string-l1-1-0.dll
+    DLL Name: api-ms-win-crt-math-l1-1-0.dll
+    DLL Name: api-ms-win-crt-time-l1-1-0.dll
+    DLL Name: api-ms-win-crt-multibyte-l1-1-0.dll
+    DLL Name: api-ms-win-crt-convert-l1-1-0.dll
+    DLL Name: api-ms-win-crt-environment-l1-1-0.dll
+    DLL Name: api-ms-win-crt-filesystem-l1-1-0.dll
+
+
+=== wsetup exit=0 ===
+D:\ObserverEnv\llvm\bin\clang++.exe -> clang version 23.1.8 (https://github.com/llvm/llvm-project.git 8bd1f7f0e77138b8a5a310dd1d74e74510aa32a3)
+D:\ObserverEnv\cmake\bin\cmake.exe -> cmake version 4.5.2
+D:\ObserverEnv\ninja\ninja.exe -> 1.13.2
+D:\ObserverEnv\git\cmd\git.exe -> git version 2.56.1.windows.2
+ctest version 4.5.2
+
+CMake suite maintained and supported by Kitware (kitware.com/cmake).
+-- Configuring done (0.1s)
+-- Generating done (0.0s)
+-- Build files have been written to: D:/观察者项目/build-w0
+ninja: no work to do.
+Test project D:/观察者项目/build-w0
+      Start  1: m0.graph
+ 1/21 Test  #1: m0.graph .........................   Passed    0.05 sec
+      Start  2: m0.balance
+ 2/21 Test  #2: m0.balance .......................   Passed    0.37 sec
+      Start  3: m0.drive
+ 3/21 Test  #3: m0.drive .........................   Passed    0.11 sec
+      Start  4: m0.replay
+ 4/21 Test  #4: m0.replay ........................   Passed    0.21 sec
+      Start  5: m0.detector
+ 5/21 Test  #5: m0.detector ......................   Passed    0.02 sec
+      Start  6: m0.history
+ 6/21 Test  #6: m0.history .......................   Passed    0.01 sec
+      Start  7: m0.references
+ 7/21 Test  #7: m0.references ....................   Passed    0.01 sec
+      Start  8: a.geometry
+ 8/21 Test  #8: a.geometry .......................   Passed    0.01 sec
+      Start  9: a.reversibility
+ 9/21 Test  #9: a.reversibility ..................   Passed    0.40 sec
+      Start 10: a.chain
+10/21 Test #10: a.chain ..........................   Passed    0.25 sec
+      Start 11: a.replay
+11/21 Test #11: a.replay .........................   Passed    0.92 sec
+      Start 12: a.diffusion
+12/21 Test #12: a.diffusion ......................   Passed    0.37 sec
+      Start 13: a.inventory
+13/21 Test #13: a.inventory ......................   Passed    0.01 sec
+      Start 14: b.balance
+14/21 Test #14: b.balance ........................   Passed    4.53 sec
+      Start 15: b.contract
+15/21 Test #15: b.contract .......................   Passed    0.10 sec
+      Start 16: w0.mesh
+16/21 Test #16: w0.mesh ..........................   Passed    0.30 sec
+      Start 17: w0.config
+17/21 Test #17: w0.config ........................   Passed    0.01 sec
+      Start 18: w0.seed
+18/21 Test #18: w0.seed ..........................   Passed    0.03 sec
+      Start 19: w0.stock
+19/21 Test #19: w0.stock .........................   Passed    0.13 sec
+      Start 20: w0.cli
+20/21 Test #20: w0.cli ...........................   Passed    0.01 sec
+      Start 21: w0.unsupported
+21/21 Test #21: w0.unsupported ...................   Passed    0.01 sec
+
+100% tests passed out of 21
+
+Total Test time (real) =   7.87 sec
+schema=1 rules=1 data=1 processes=0 time_s=0 seed=101 terrain_seed=101 N=8 regions=384 edges=768
+locked=
+mass_kg=5.9722000000000002e+24 radius_m=6371000 gravity_m_s2=9.8203022933856445 density_kg_m3=5513.4433755193877 area_m2=510064471909788.25
+star_mass_kg=1.98847e+30 star_radius_m=695700000 luminosity_W=3.8280000000000001e+26
+axis_m=149597870700 eccentricity=0.0167 periapsis_m=147099586259.31 period_s=31557671.482614253 spin_s=86164 synchronous=0 tilt_rad=0.40910000000000002 phase_rad=0 rotation_rad=0
+temperature_K=293.14999999999998 pressure_Pa=0 relief_m=3000 bed_min_m=-1727.8669602037539 bed_max_m=1699.9050714693115 coverage=0 initial_level_m=none
+SiO2 mol=8.3218214802856051e+19 kg=5e+18
+N2 mol=0 kg=0
+H2O mol=0 kg=0
+CH4 mol=0 kg=0
+atoms_mol_H_C_N_O_Si 0 0 0 1.664364296057121e+20 8.3218214802856051e+19
+
+=== wclean exit=0 ===
+Installed llvm from SHA256-verified package
+D:\ObserverEnv\temp\w0-check-7affc3\llvm\bin\clang++.exe -> clang version 23.1.8 (https://github.com/llvm/llvm-project.git 8bd1f7f0e77138b8a5a310dd1d74e74510aa32a3)
+Installed cmake from SHA256-verified package
+D:\ObserverEnv\temp\w0-check-7affc3\cmake\bin\cmake.exe -> cmake version 4.5.2
+Installed ninja from SHA256-verified package
+D:\ObserverEnv\temp\w0-check-7affc3\ninja\ninja.exe -> 1.13.2
+Installed mingit from SHA256-verified package
+D:\ObserverEnv\temp\w0-check-7affc3\git\cmd\git.exe -> git version 2.56.1.windows.2
+ctest version 4.5.2
+
+CMake suite maintained and supported by Kitware (kitware.com/cmake).
+-- The CXX compiler identification is Clang 23.1.8
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: D:/ObserverEnv/temp/w0-check-7affc3/llvm/bin/clang++.exe - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Configuring done (0.9s)
+-- Generating done (0.1s)
+-- Build files have been written to: D:/ObserverEnv/temp/w0-check-7affc3/build
+[1/18] Building CXX object src/planet/CMakeFiles/planet_core.dir/mesh.cpp.obj
+[2/18] Building CXX object src/planet/CMakeFiles/planet_core.dir/config.cpp.obj
+[3/18] Building CXX object src/planet/CMakeFiles/planet_core.dir/world.cpp.obj
+[4/18] Building CXX object CMakeFiles/b_balance.dir/tests/b_balance.cpp.obj
+[5/18] Building CXX object CMakeFiles/observer_m0.dir/tests/m0.cpp.obj
+[6/18] Building CXX object CMakeFiles/observer_a.dir/tests/space.cpp.obj
+[7/18] Linking CXX static library src\planet\libplanet_core.a
+[8/18] Building CXX object src/planet/CMakeFiles/planet_test.dir/__/__/tests/planet/world.cpp.obj
+[9/18] Building CXX object CMakeFiles/b_contract.dir/tests/b_contract.cpp.obj
+[10/18] Linking CXX executable observer_m0.exe
+[11/18] Building CXX object src/planet/CMakeFiles/observer_planet.dir/main.cpp.obj
+[12/18] Linking CXX executable observer_a.exe
+[13/18] Linking CXX executable b_balance.exe
+[14/18] Linking CXX executable b_contract.exe
+[15/18] Linking CXX executable src\planet\planet_test.exe
+[16/18] Linking CXX executable src\planet\observer_planet.exe
+[17/18] Building CXX object CMakeFiles/b_run.dir/src/b_run.cpp.obj
+[18/18] Linking CXX executable b_run.exe
+Test project D:/ObserverEnv/temp/w0-check-7affc3/build
+      Start  1: m0.graph
+ 1/21 Test  #1: m0.graph .........................   Passed    0.06 sec
+      Start  2: m0.balance
+ 2/21 Test  #2: m0.balance .......................   Passed    0.34 sec
+      Start  3: m0.drive
+ 3/21 Test  #3: m0.drive .........................   Passed    0.11 sec
+      Start  4: m0.replay
+ 4/21 Test  #4: m0.replay ........................   Passed    0.19 sec
+      Start  5: m0.detector
+ 5/21 Test  #5: m0.detector ......................   Passed    0.01 sec
+      Start  6: m0.history
+ 6/21 Test  #6: m0.history .......................   Passed    0.01 sec
+      Start  7: m0.references
+ 7/21 Test  #7: m0.references ....................   Passed    0.01 sec
+      Start  8: a.geometry
+ 8/21 Test  #8: a.geometry .......................   Passed    0.02 sec
+      Start  9: a.reversibility
+ 9/21 Test  #9: a.reversibility ..................   Passed    0.40 sec
+      Start 10: a.chain
+10/21 Test #10: a.chain ..........................   Passed    0.22 sec
+      Start 11: a.replay
+11/21 Test #11: a.replay .........................   Passed    0.76 sec
+      Start 12: a.diffusion
+12/21 Test #12: a.diffusion ......................   Passed    0.29 sec
+      Start 13: a.inventory
+13/21 Test #13: a.inventory ......................   Passed    0.01 sec
+      Start 14: b.balance
+14/21 Test #14: b.balance ........................   Passed    3.83 sec
+      Start 15: b.contract
+15/21 Test #15: b.contract .......................   Passed    0.10 sec
+      Start 16: w0.mesh
+16/21 Test #16: w0.mesh ..........................   Passed    0.24 sec
+      Start 17: w0.config
+17/21 Test #17: w0.config ........................   Passed    0.01 sec
+      Start 18: w0.seed
+18/21 Test #18: w0.seed ..........................   Passed    0.02 sec
+      Start 19: w0.stock
+19/21 Test #19: w0.stock .........................   Passed    0.11 sec
+      Start 20: w0.cli
+20/21 Test #20: w0.cli ...........................   Passed    0.02 sec
+      Start 21: w0.unsupported
+21/21 Test #21: w0.unsupported ...................   Passed    0.01 sec
+
+100% tests passed out of 21
+
+Total Test time (real) =   6.83 sec
+schema=1 rules=1 data=1 processes=0 time_s=0 seed=101 terrain_seed=101 N=8 regions=384 edges=768
+locked=
+mass_kg=5.9722000000000002e+24 radius_m=6371000 gravity_m_s2=9.8203022933856445 density_kg_m3=5513.4433755193877 area_m2=510064471909788.25
+star_mass_kg=1.98847e+30 star_radius_m=695700000 luminosity_W=3.8280000000000001e+26
+axis_m=149597870700 eccentricity=0.0167 periapsis_m=147099586259.31 period_s=31557671.482614253 spin_s=86164 synchronous=0 tilt_rad=0.40910000000000002 phase_rad=0 rotation_rad=0
+temperature_K=293.14999999999998 pressure_Pa=0 relief_m=3000 bed_min_m=-1727.8669602037539 bed_max_m=1699.9050714693115 coverage=0 initial_level_m=none
+SiO2 mol=8.3218214802856051e+19 kg=5e+18
+N2 mol=0 kg=0
+H2O mol=0 kg=0
+CH4 mol=0 kg=0
+atoms_mol_H_C_N_O_Si 0 0 0 1.664364296057121e+20 8.3218214802856051e+19
+
+=== wexports exit=0 ===
+schema=1 rules=1 data=1 processes=0 time_s=0 seed=101 terrain_seed=101 N=64 regions=24576 edges=49152
+locked=
+mass_kg=5.9722000000000002e+24 radius_m=6371000 gravity_m_s2=9.8203022933856445 density_kg_m3=5513.4433755193877 area_m2=510064471909788.25
+star_mass_kg=1.98847e+30 star_radius_m=695700000 luminosity_W=3.8280000000000001e+26
+axis_m=149597870700 eccentricity=0.0167 periapsis_m=147099586259.31 period_s=31557671.482614253 spin_s=86164 synchronous=0 tilt_rad=0.40910000000000002 phase_rad=0 rotation_rad=0
+temperature_K=293.14999999999998 pressure_Pa=0 relief_m=3000 bed_min_m=-1978.9715251305036 bed_max_m=2158.7712015257202 coverage=0 initial_level_m=none
+SiO2 mol=8.3218214802856051e+19 kg=5e+18
+N2 mol=0 kg=0
+H2O mol=0 kg=0
+CH4 mol=0 kg=0
+atoms_mol_H_C_N_O_Si 0 0 0 1.664364296057121e+20 8.3218214802856051e+19
+schema=1 rules=1 data=1 processes=0 time_s=0 seed=202 terrain_seed=202 N=64 regions=24576 edges=49152
+locked=
+mass_kg=5.9722000000000002e+24 radius_m=6371000 gravity_m_s2=9.8203022933856445 density_kg_m3=5513.4433755193877 area_m2=510064471909788.25
+star_mass_kg=1.98847e+30 star_radius_m=695700000 luminosity_W=3.8280000000000001e+26
+axis_m=149597870700 eccentricity=0.0167 periapsis_m=147099586259.31 period_s=31557671.482614253 spin_s=86164 synchronous=0 tilt_rad=0.40910000000000002 phase_rad=0 rotation_rad=0
+temperature_K=293.14999999999998 pressure_Pa=100000 relief_m=3000 bed_min_m=-1706.6908508529489 bed_max_m=1978.0232856284279 coverage=0.31853225030768934 initial_level_m=-278.54106906971521
+SiO2 mol=8.3218214802856051e+19 kg=5e+18
+N2 mol=1.8540655874194194e+20 kg=5.1939793365967616e+18
+H2O mol=3.8856508465167917e+21 kg=7e+19
+CH4 mol=0 kg=0
+atoms_mol_H_C_N_O_Si 7.7713016930335835e+21 0 3.7081311748388389e+20 4.0520872761225039e+21 8.3218214802856051e+19
+schema=1 rules=1 data=1 processes=0 time_s=0 seed=303 terrain_seed=303 N=64 regions=24576 edges=49152
+locked=
+mass_kg=5.9722000000000002e+24 radius_m=6371000 gravity_m_s2=9.8203022933856445 density_kg_m3=5513.4433755193877 area_m2=510064471909788.25
+star_mass_kg=1.98847e+30 star_radius_m=695700000 luminosity_W=3.8280000000000001e+26
+axis_m=149597870700 eccentricity=0.0167 periapsis_m=147099586259.31 period_s=31557671.482614253 spin_s=86164 synchronous=0 tilt_rad=0.40910000000000002 phase_rad=0 rotation_rad=0
+temperature_K=293.14999999999998 pressure_Pa=100000 relief_m=750 bed_min_m=-528.05943060954485 bed_max_m=524.34893304936747 coverage=1 initial_level_m=3911.5143886305782
+SiO2 mol=8.3218214802856051e+19 kg=5e+18
+N2 mol=1.8540655874194194e+20 kg=5.1939793365967616e+18
+H2O mol=1.1101859561476548e+23 kg=2.0000000000000003e+21
+CH4 mol=0 kg=0
+atoms_mol_H_C_N_O_Si 2.2203719122953097e+23 0 3.7081311748388389e+20 1.111850320443712e+23 8.3218214802856051e+19
+schema=1 rules=1 data=1 processes=0 time_s=0 seed=404 terrain_seed=404 N=64 regions=24576 edges=49152
+locked=
+mass_kg=5.9722000000000002e+24 radius_m=6371000 gravity_m_s2=9.8203022933856445 density_kg_m3=5513.4433755193877 area_m2=510064471909788.25
+star_mass_kg=1.98847e+30 star_radius_m=695700000 luminosity_W=3.8280000000000001e+26
+axis_m=1346380836300 eccentricity=0.0167 periapsis_m=1323896276333.79 period_s=852057130.03058481 spin_s=86164 synchronous=0 tilt_rad=0.40910000000000002 phase_rad=0 rotation_rad=0
+temperature_K=100 pressure_Pa=100000 relief_m=3000 bed_min_m=-2228.6142923553371 bed_max_m=2233.5839291433062 coverage=0.36737982466717561 initial_level_m=-395.76060129129104
+SiO2 mol=8.3218214802856051e+19 kg=5e+18
+N2 mol=1.8540655874194194e+20 kg=5.1939793365967616e+18
+H2O mol=0 kg=0
+CH4 mol=2.4932992582434706e+21 kg=4e+19
+atoms_mol_H_C_N_O_Si 9.9731970329738824e+21 2.4932992582434706e+21 3.7081311748388389e+20 1.664364296057121e+20 8.3218214802856051e+19
+regions.csv identical F68680790C7BCBF0BA4E76BEEACCEFBCBF265F61E44767CC832909162E245DE1
+edges.csv identical 88127514AC62DF65CE86B4EAC775DE83EB0BF2EB9E0205A19DC080683FC2DEC6
+summary.txt identical 5C605824A0D1E8CB0A2762EC2BE5F23422209F910F4CED748EDD2654EEAFBF5B
+W0: use a new output directory
+existing output directory rejected
