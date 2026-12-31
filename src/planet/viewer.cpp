@@ -101,13 +101,35 @@ struct App {
     POINT last{};
     Controls ui;
     int menuTip=0;
-    bool dropdown()const{return page&&page!=40;}
+    bool dropdown()const{return page&&page!=40&&page!=50;}
     void closeDropdown(){
         page=menuTip=0;ui.focus=returnKey;ui.cancel();ui.items.clear();invalidateMap();
     }
     int page=0,returnKey=0,labelMode=0;
     S warning,source;
     std::vector<RECT> tags;
+    struct RegionTable {
+        struct Row {RegionId id;std::optional<double> value;};
+        std::shared_ptr<const Snapshot> frame;
+        std::vector<Row> rows;
+        int sort=0,filter=0;
+        size_t start=0;
+        void rebuild(display::Field field,const std::vector<RegionId>& selected){
+            rows.clear();start=0;
+            for(RegionId i=0;i<frame->cells.size();++i){
+                auto datum=display::query(*frame,i,field);
+                bool valid=datum.status==display::Status::valid&&datum.raw.has_value();
+                if(filter==1&&!valid)continue;
+                if(filter==2&&std::find(selected.begin(),selected.end(),i)==selected.end())continue;
+                rows.push_back({i,valid?datum.raw:std::nullopt});
+            }
+            if(sort)std::sort(rows.begin(),rows.end(),[this](const Row& a,const Row& b){
+                if(bool(a.value)!=bool(b.value))return bool(a.value);
+                if(a.value==b.value)return a.id<b.id;
+                return sort==1?a.value<b.value:a.value>b.value;
+            });
+        }
+    } table;
     std::vector<RegionId> compare;
     display::Field currentField()const{
         using namespace display;
@@ -207,6 +229,7 @@ struct App {
         case 9:return L"定位下一处已标记区域";
         case 23:return L"查看操作说明与快捷键";
         case 35:return L"按原参数和种子恢复初态，需确认";
+        case 50:return L"按当前图层浏览区域，表内时刻固定，模拟继续运行";
         case 48:return L"加入或移除选区，首区为基准。仅影响当前视图";
         case 49:return L"清空临时比较，保留全部历史与标记";
         case 47:return L"保存、载入、新建或重置当前星球";
@@ -326,6 +349,32 @@ struct App {
         Command cmd=decode(a);
         if(cmd==Command::none||confirming)return;
         menuTip=0;
+        if(a==50&&advanced&&!page){
+            table.frame=snap;table.rebuild(currentField(),compare);
+            page=50;ui.focus=51;ui.items.clear();invalidateMap();return;
+        }
+        if(page==50){
+            if(a==38||(a>=60&&a<=69)){
+                if(a!=38){
+                    auto k=table.start+size_t(a-60);
+                    if(k>=table.rows.size())return;
+                    choose(table.rows[k].id);
+                    auto n=table.frame->cells[id].normal;
+                    camera={atan2(n.y,n.x),asin(std::clamp(n.z,-1.,1.)),camera.zoom};
+                }
+                table.frame.reset();table.rows.clear();
+                page=0;ui.focus=50;ui.items.clear();invalidateMap();return;
+            }
+            if(a==53&&table.start>=10)table.start-=10;
+            if(a==54&&table.start+10<table.rows.size())table.start+=10;
+            if(a==51||a==52||a==55){
+                if(a==51)table.sort=(table.sort+1)%3;
+                if(a==52)table.filter=(table.filter+1)%3;
+                if(a==55)table.frame=snap;
+                table.rebuild(currentField(),compare);
+            }
+            return;
+        }
         if(a==48||a==49){
             if(!advanced)return;
             auto it=std::find(compare.begin(),compare.end(),id);
@@ -477,6 +526,7 @@ struct App {
         if(advanced){
             bool included=std::find(compare.begin(),compare.end(),id)!=compare.end();
             ui.section(c,14,474,196,200,L"同刻比较");
+            ui.button(c,114,481,84,28,L"区域表",50);
             ui.button(c,26,515,108,28,included?L"移除选区":L"加入选区",48,included,included||compare.size()<4);
             ui.button(c,140,515,58,28,L"清空",49,false,!compare.empty());
             if(compare.empty()){
@@ -604,7 +654,36 @@ struct App {
                 c.fill(x-1,y-1,width+2,height+2,0x345260);
                 c.fill(x,y,width,height,panel);
             };
-            if(worldPage){
+            if(page==50){
+                int x=(w-780)/2,y=(h-606)/2;
+                surface(x,y,780,606);
+                c.label(x+22,y+17,S(L"区域表   /   ")+(layer==Layer::phase?L"液相":layers[int(layer)]),18,mint,true);
+                c.label(x+285,y+18,L"固定快照  "+clockText(table.frame->seconds),15,ink);
+                ui.button(c,x+560,y+12,92,32,L"刷新快照",55);
+                ui.button(c,x+662,y+12,96,32,L"关闭 Esc",38);
+                ui.button(c,x+22,y+60,142,32,table.sort==0?L"按区域编号":table.sort==1?L"原值升序":L"原值降序",51);
+                ui.button(c,x+174,y+60,142,32,table.filter==0?L"全部区域":table.filter==1?L"仅有效值":L"比较集合",52);
+                c.label(x+345,y+67,L"点击编号定位到当前世界，不写入标记",14,muted);
+                int lineY=y+110;
+                ui.field(c,x+24,lineY,L"区域编号",L"区域原值",114);
+                c.label(x+339,lineY,L"纬度 / °",14,muted);c.label(x+451,lineY,L"经度 / °",14,muted);
+                c.label(x+570,lineY,L"面积 / m²",14,muted);
+                if(table.rows.empty())c.label(x+24,lineY+54,L"当前筛选没有区域",15,muted);
+                for(size_t i=0;i<10&&table.start+i<table.rows.size();++i){
+                    auto r=table.rows[table.start+i].id;
+                    auto& cell=table.frame->cells[r];auto n=cell.normal;
+                    int top=lineY+30+40*i;
+                    ui.button(c,x+22,top,92,32,L"#"+std::to_wstring(r),60+int(i),r==id);
+                    c.label(x+138,top+6,reading(*table.frame,r),14,ink);
+                    c.label(x+339,top+6,number(asin(std::clamp(n.z,-1.,1.))*180/3.141592653589793,4),14,ink);
+                    c.label(x+451,top+6,number(atan2(n.y,n.x)*180/3.141592653589793,4),14,ink);
+                    c.label(x+570,top+6,number(cell.areaM2,6),14,ink);
+                }
+                c.label(x+24,y+557,std::to_wstring(table.rows.size())+L" 区域    第 "+
+                    std::to_wstring(table.rows.empty()?0:1+table.start/10)+L" / "+std::to_wstring((table.rows.size()+9)/10)+L" 页",14,ink);
+                ui.button(c,x+546,y+550,100,32,L"上一页",53,false,table.start>0);
+                ui.button(c,x+658,y+550,100,32,L"下一页",54,false,table.start+10<table.rows.size());
+            }else if(worldPage){
                 surface(anchor,top,184,174);
                 ui.menuRow(c,anchor+4,top+5,176,L"保存",4);
                 ui.menuRow(c,anchor+4,top+43,176,L"载入",39,true,page==39);
@@ -904,6 +983,9 @@ LRESULT CALLBACK handle(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp)try{
         if(a.confirming||a.ui.down||a.drag||(lp&(1L<<30)))return 0;
         a.pending=a.tracking=false;a.hint.clear();a.ui.hot=0;
         if(a.page){
+            if(a.page==50&&(wp==VK_PRIOR||wp==VK_NEXT)){
+                a.action(wp==VK_PRIOR?53:54,hwnd);break;
+            }
             a.menuTip=0;
             if(wp==VK_ESCAPE||wp==VK_RIGHT)a.action(38,hwnd);
             else if(wp==VK_LEFT&&(a.ui.focus==36||a.ui.focus==39||(a.ui.focus>=42&&a.ui.focus<=46)))a.action(a.ui.focus,hwnd);
@@ -1029,6 +1111,33 @@ int WINAPI WinMain(HINSTANCE inst,HINSTANCE,LPSTR,int show)try{
     auto win=CreateWindowW(wc.lpszClassName,L"Observer   /   行星观测台",WS_OVERLAPPEDWINDOW,
         CW_USEDEFAULT,CW_USEDEFAULT,1280,830,nullptr,nullptr,inst,nullptr);
     if(!win)return 1;
+    if(std::wstring_view(GetCommandLineW()).ends_with(L" --regions-test")){
+        auto& a=state;
+        a.mode(true);a.layer=Layer::depth;a.action(50,win);
+        auto& t=a.table;
+        if(t.rows.size()!=a.snap->cells.size())return 120;
+        a.action(51,win);a.action(52,win);
+        if(t.rows.empty()||t.rows.size()==a.snap->cells.size())return 121;
+        for(size_t i=0;i<t.rows.size();++i){
+            auto r=t.rows[i];
+            if(!r.value||*r.value!=a.snap->cells[r.id].depthM||*r.value<=0)return 122;
+            if(i&&t.rows[i-1].value>r.value)return 123;
+        }
+        a.action(51,win);a.action(54,win);
+        if(t.start!=10||t.rows[0].value<t.rows.back().value)return 124;
+        auto old=t.frame;a.advance(true);
+        if(t.frame!=old||t.frame==a.snap)return 125;
+        auto dc=GetDC(win);paint(win,dc,true);ReleaseDC(win,dc);
+        auto expected=t.rows[10].id;
+        a.action(60,win);
+        if(a.page||a.id!=expected||a.world.count()||a.snap->seconds!=600)return 126;
+        a.action(50,win);a.action(52,win);
+        if(!t.rows.empty())return 127;
+        a.action(38,win);a.action(48,win);a.action(50,win);
+        if(t.rows.size()!=1||t.rows[0].id!=expected)return 128;
+        a.advance(true);a.action(55,win);
+        return t.frame==a.snap?0:129;
+    }
     if(std::wstring_view(GetCommandLineW()).ends_with(L" --compare-test")){
         auto& a=state;
         a.mode(true);a.layer=Layer::terrain;

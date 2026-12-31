@@ -1,7 +1,8 @@
-# Observer 交接｜W4-4a 同刻比较已自验，下一步区域表
+# Observer 交接｜W4-4b 区域表已自验，下一步 CSV
 
 - 用户临时授权持续自主开发，直到用户回来叫停或额度耗尽。每个阶段提交代码、测试原始输出和报告后直接推进。GPT、dot 作为参考，不等待签收。遇阻记录后转向独立任务。仅维护 Codex 文件。原始存档勿动。
 - 工作区 C:\Users\1vvx\Documents\ChatGPT\观察者，目标 D:\观察者项目，工具链 D:\ObserverEnv。无本地 Git，查 waiwaiwsi/Observer 开发分支 codex/observer-implementation-plan 和 main，先核对 blob。GitHub 同一提交交付报告与源码。构建用 LLVM、CMake、Ninja，隔离测试。
 - C 基线 b6d54b9，双方有条件通过。用户最新约定优先，顶栏世界操作和帮助展开，取消重复入口和图层提示，其他提示一秒，氮气柱压仅进阶。D1 [读数与性能报告](planet/ui-d1.md)，运行 build-ui-d1\src\planet\observer_viewer.exe。
 - D2 [文件事务](planet/ui-d2.md) 47/47，运行 build-ui-d2\src\planet\observer_viewer.exe。D3 [缩放与命中](planet/ui-d3.md) 48/48，build-ui-d3\src\planet\observer_viewer.exe。真实跨屏、读屏、物理鼠标、长期性能仍待查，D 未终验。W4-4 只读研究工具（区域表、比较、历史和 CSV），W4-5 长稳、容量、恢复。主线无生命星球，保留物理、历史、存档语义及未解决项。每轮原位更新。
-- 最新 [W4-4a](planet/ui-w44a.md)，49/49，运行 build-ui-w44a\src\planet\observer_viewer.exe。进阶左栏比较最多 4 区，切模式保留，换世界清空。继续区域表、筛选排序、定位、导出和历史。临时授权仍有效。
+- [W4-4a](planet/ui-w44a.md)，49/49，运行 build-ui-w44a\src\planet\observer_viewer.exe。进阶左栏比较最多 4 区，切模式保留，换世界清空。继续区域表、筛选排序、定位、导出和历史。临时授权仍有效。
+- [W4-4b](planet/ui-w44b.md) 最新 build-ui-w44b\src\planet\observer_viewer.exe，50/50。固定快照区域表、筛选、排序、定位已接入。继续精确 CSV 和历史分析。
