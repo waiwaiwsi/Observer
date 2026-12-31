@@ -708,7 +708,14 @@ struct App {
             c.label(x,537,L"标记后记录每 600 秒的区域库存",14,muted);
             c.label(x,560,L"及液体进出量。无微观轨迹。",14,muted);
         }
-        c.label(x,h-75,L"记录   "+std::to_wstring(world.count())+L" / 250000",13,muted);
+        S capacity=L"记录 "+std::to_wstring(world.count())+L" / "+std::to_wstring(Session::maxSamples);
+        bool full=false;
+        if(!world.tracks().empty()){
+            auto left=(Session::maxSamples-world.count())/world.tracks().size();
+            full=left==0;
+            capacity+=full?L" · 容量已满":L" · 余 "+std::to_wstring(left)+L" 步";
+        }
+        c.label(x,h-73,capacity,13,full?0xffbe77:muted);
         c.fill(0,h-37,w,37,panel);
         if(!page&&tip.right)ui.tip(c,tip,hint);
         if(page){
