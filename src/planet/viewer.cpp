@@ -66,7 +66,21 @@ const wchar_t* layers[]={L"地形高程",L"入射日照",L"地表温度",L"液�
                          L"SiO₂ 库存",L"N₂ 库存",L"H₂O 库存",L"CH₄ 库存",L"氮气柱压"};
 const wchar_t* names[]={L"湿润星球",L"干岩星球",L"海洋星球",L"甲烷星球"};
 const char* presets[]={"wet","dry","ocean","methane"};
+struct Viewport {
+    int width=0,height=0,physicalW=0,physicalH=0;
+    static Viewport fit(int w,int h,unsigned dpi){
+        // Prefer native pixels in compact windows. Larger clients allow quarter steps.
+        int quarters=std::clamp(std::min({int(dpi/24),4*w/1090,4*h/720}),4,12);
+        return {4*w/quarters,4*h/quarters,w,h};
+    }
+    POINT logical(POINT p)const{
+        if(!physicalW||!physicalH)return p;
+        return {LONG(std::floor(double(p.x)*width/physicalW)),
+                LONG(std::floor(double(p.y)*height/physicalH))};
+    }
+};
 struct App {
+    Viewport viewport;
     Session world{preset("wet")};
     std::shared_ptr<const Snapshot> snap=world.snapshot();
     Camera camera;
@@ -648,7 +662,13 @@ struct App {
 App* app=nullptr;
 void paint(HWND hwnd,HDC screen,bool preview=false){
     RECT rect{};GetClientRect(hwnd,&rect);
-    int w=rect.right,h=rect.bottom;if(w<900||h<600)return;
+    if(rect.right<1||rect.bottom<1)return;
+    using DpiQuery=UINT (WINAPI *)(HWND);
+    static auto getDpi=reinterpret_cast<DpiQuery>(GetProcAddress(GetModuleHandleW(L"user32.dll"),"GetDpiForWindow"));
+    auto vp=Viewport::fit(rect.right,rect.bottom,getDpi?getDpi(hwnd):96);
+    vp.width=std::max(vp.width,1090);vp.height=std::max(vp.height,720);
+    app->viewport=vp;
+    int w=vp.width,h=vp.height;
     HDC dc=CreateCompatibleDC(screen);
     BITMAPINFO bi{};auto& info=bi.bmiHeader;info.biSize=sizeof(info);
     info.biWidth=w;info.biHeight=-h;info.biPlanes=1;info.biBitCount=32;
@@ -666,7 +686,14 @@ void paint(HWND hwnd,HDC screen,bool preview=false){
         file.bfSize=file.bfOffBits+4*w*h;
         std::ofstream out("viewer-preview.bmp",std::ios::binary);
         out.write((char*)&file,sizeof(file));out.write((char*)&info,sizeof(info));out.write((char*)pixels,4*w*h);
-    }else BitBlt(screen,0,0,w,h,dc,0,0,SRCCOPY);
+    }else if(w==rect.right&&h==rect.bottom)BitBlt(screen,0,0,w,h,dc,0,0,SRCCOPY);
+    else{
+        int oldMode=SetStretchBltMode(screen,HALFTONE);
+        POINT origin{};SetBrushOrgEx(screen,0,0,&origin);
+        StretchBlt(screen,0,0,rect.right,rect.bottom,dc,0,0,w,h,SRCCOPY);
+        SetBrushOrgEx(screen,origin.x,origin.y,nullptr);
+        SetStretchBltMode(screen,oldMode);
+    }
     SelectObject(dc,old);DeleteObject(bmp);DeleteDC(dc);
 }
 // Exercise the actual modal loop on this test window only.
@@ -748,7 +775,14 @@ int resetTest(HWND win,App& a){
 LRESULT CALLBACK handle(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp)try{
     auto& a=*app;
     POINT p{GET_X_LPARAM(lp),GET_Y_LPARAM(lp)};
+    if(msg!=WM_MOUSEWHEEL)p=a.viewport.logical(p);
     switch(msg){
+    case WM_DPICHANGED:{
+        auto bounds=reinterpret_cast<const RECT*>(lp);
+        SetWindowPos(hwnd,nullptr,bounds->left,bounds->top,bounds->right-bounds->left,
+                     bounds->bottom-bounds->top,SWP_NOZORDER|SWP_NOACTIVATE);
+        a.invalidateMap();a.ui.items.clear();break;
+    }
     case WM_GETMINMAXINFO:((MINMAXINFO*)lp)->ptMinTrackSize={1110,770};return 0;
     case WM_ERASEBKGND:return 1;
     case WM_PAINT:{PAINTSTRUCT ps;auto dc=BeginPaint(hwnd,&ps);paint(hwnd,dc);EndPaint(hwnd,&ps);return 0;}
@@ -757,7 +791,7 @@ LRESULT CALLBACK handle(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp)try{
     case WM_LBUTTONDOWN:
         if(a.page&&!a.ui.hit(p)){
             if(a.dropdown()){
-                RECT r{};GetClientRect(hwnd,&r);
+                RECT r{};r.right=a.viewport.width;
                 int other=p.y>=16&&p.y<54?(p.x>=r.right-84&&p.x<r.right-16?23:
                     p.x>=r.right-195&&p.x<r.right-91?47:0):0;
                 if(other==a.returnKey)other=0;
@@ -819,7 +853,7 @@ LRESULT CALLBACK handle(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp)try{
         break;
     }
     case WM_MOUSEWHEEL:
-        ScreenToClient(hwnd,&p);
+        ScreenToClient(hwnd,&p);p=a.viewport.logical(p);
         if(!a.inMap(p)||a.ui.hit(p))return 0;
         a.pending=a.tracking=false;
         a.camera.zoom=std::clamp(a.camera.zoom*pow(1.15,GET_WHEEL_DELTA_WPARAM(wp)/120.),.55,8.);
@@ -942,7 +976,9 @@ int controlsTest(HWND win,App& a){
     return 0;
 }
 int WINAPI WinMain(HINSTANCE inst,HINSTANCE,LPSTR,int show)try{
-    SetProcessDPIAware();
+    using DpiSetup=BOOL (WINAPI *)(DPI_AWARENESS_CONTEXT);
+    auto setup=reinterpret_cast<DpiSetup>(GetProcAddress(GetModuleHandleW(L"user32.dll"),"SetProcessDpiAwarenessContext"));
+    if(!setup||!setup(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2))SetProcessDPIAware();
     App state;app=&state;
     wchar_t exe[32768];GetModuleFileNameW(nullptr,exe,32768);
     state.root=fs::path(exe).parent_path()/L"ObserverSaves";
@@ -951,6 +987,45 @@ int WINAPI WinMain(HINSTANCE inst,HINSTANCE,LPSTR,int show)try{
     auto win=CreateWindowW(wc.lpszClassName,L"Observer   /   行星观测台",WS_OVERLAPPEDWINDOW,
         CW_USEDEFAULT,CW_USEDEFAULT,1280,830,nullptr,nullptr,inst,nullptr);
     if(!win)return 1;
+    if(std::wstring_view(GetCommandLineW()).ends_with(L" --layout-test")){
+        auto screen=GetDC(win),dc=CreateCompatibleDC(screen);
+        auto bitmap=CreateCompatibleBitmap(screen,1280,800);
+        auto previous=SelectObject(dc,bitmap);
+        std::ofstream log("layout-test.csv");
+        log<<"dpi,physical_width,physical_height,layout_width,layout_height,advanced,controls\n";
+        for(unsigned dpi:{96,120,144,192})for(bool narrow:{false,true})for(bool advanced:{false,true}){
+            auto v=Viewport::fit(narrow?1090:1280*dpi/96,narrow?720:800*dpi/96,dpi);
+            state.mode(advanced);state.draw(dc,v.width,v.height);
+            auto& list=state.ui.items;
+            log<<dpi<<","<<v.physicalW<<","<<v.physicalH<<","<<v.width<<","<<v.height<<","<<advanced<<","<<list.size()<<std::endl;
+            if(!narrow&&(v.width!=1280||v.height!=800))return 101;
+            for(auto& b:list){
+                auto r=b.rect;
+                if(r.left<0||r.right>v.width||r.top<0||r.bottom>v.height)return 102;
+                POINT center{MulDiv((r.left+r.right)/2,v.physicalW,v.width),
+                             MulDiv((r.top+r.bottom)/2,v.physicalH,v.height)};
+                if(state.ui.hit(v.logical(center))!=b.key)return 103;
+                for(auto& other:list)if(&b!=&other){
+                    RECT intersection;if(IntersectRect(&intersection,&r,&other.rect))return 104;
+                }
+            }
+        }
+        SelectObject(dc,previous);DeleteObject(bitmap);DeleteDC(dc);ReleaseDC(win,screen);
+        state.action(47,win);
+        auto draw=[&](){auto dc=GetDC(win);paint(win,dc);ReleaseDC(win,dc);};
+        draw();
+        auto r=state.ui.find(39)->rect;
+        for(int x=r.right-2;x>=r.left-25;--x)
+            SendMessageW(win,WM_MOUSEMOVE,0,MAKELPARAM(x,r.top+10));
+        draw();
+        if(state.page!=39||!state.ui.find(20))return 105;
+        auto child=state.ui.find(20)->rect;
+        SendMessageW(win,WM_MOUSEMOVE,0,MAKELPARAM(child.left+12,child.top+12));
+        if(state.ui.hot!=20||state.page!=39)return 106;
+        SendMessageW(win,WM_KILLFOCUS,0,0);draw();
+        if(state.page||state.ui.focus!=47||state.pending)return 107;
+        return 0;
+    }
     if(std::wstring_view(GetCommandLineW()).ends_with(L" --picker-test")){
         auto dir=fs::temp_directory_path()/("observer-picker-"+std::to_string(GetCurrentProcessId())+"-"+std::to_string(GetTickCount64()));
         if(!fs::create_directory(dir))return 90;
