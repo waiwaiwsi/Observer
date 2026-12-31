@@ -152,6 +152,7 @@ struct App {
         case 9:return L"定位下一处已标记区域";
         case 23:return L"查看操作说明与快捷键";
         case 35:return L"按原参数和种子恢复初态，需确认";
+        case 47:return L"保存、载入、新建或重置当前星球";
         case 36:return L"选择预设，新建星球";
         case 37:return L"切换自动标签、仅画线、隐藏等值线";
         case 39:return L"载入最新有效存档或指定文件";
@@ -241,6 +242,14 @@ struct App {
     void action(int a,HWND hwnd){
         Command cmd=decode(a);
         if(cmd==Command::none||confirming)return;
+        if(a==47||(page==47&&(a==36||a==39))||((page==36||page==39)&&a==38)){
+            ui.focus=a==38?page:38;
+            page=a==38?47:a;returnKey=47;
+            ui.items.clear();invalidateMap();return;
+        }
+        if((page==47||page==36||page==39)&&a!=38){
+            page=0;ui.focus=47;ui.items.clear();invalidateMap();
+        }
         if(cmd==Command::open||cmd==Command::latest||(cmd>=Command::wet&&cmd<=Command::methaneWorld)){
             exchangeWorld(cmd,hwnd);return;
         }
@@ -249,20 +258,11 @@ struct App {
         if(a==35){restart(hwnd);return;}
         if(a==41){warning.clear();status=L"提示已关闭";return;}
         if(a==37){labelMode=(labelMode+1)%3;return;}
-        if(a==36||a==39){
-            int choice;
-            {
-                Guard guard(*this,hwnd);
-                choice=a==36?ui.menu(hwnd,a,{{30,names[0]},{31,names[1]},{32,names[2]},{33,names[3]}}):
-                    ui.menu(hwnd,a,{{5,L"载入最新有效存档…"},{20,L"选择存档文件…"}});
-            }
-            if(choice)action(choice,hwnd);return;
-        }
         if(a>=42&&a<=46){
             if(page==23){page=a;ui.focus=38;ui.items.clear();tracking=false;}
             return;
         }
-        if(a==38&&page>=42){
+        if(a==38&&page>=42&&page<=46){
             ui.focus=page;page=23;ui.items.clear();tracking=false;return;
         }
         if(a==23||a==40||a==38){
@@ -298,13 +298,15 @@ struct App {
         ui.choice(c,192,16,87,38,L"普通模式",21,!advanced);
         ui.choice(c,283,16,87,38,L"进阶模式",22,advanced);
         c.label(392,17,clockText(snap->seconds),23,mint,true);
-        int x=w-423;
+        int x=w-481;
         ui.button(c,x,16,84,38,world.paused()?L"▶  运行":L"Ⅱ  暂停",1,true);
         ui.button(c,x+90,16,100,38,L"单步 10 分钟",2);
         ui.button(c,x+196,16,60,38,std::to_wstring(world.rate())+L" ×",3);
         c.fill(x+272,22,1,26,line);
-        ui.button(c,x+322,16,82,38,L"帮助",23);
-        c.label(585,25,world.paused()?L"已暂停":L"运行中",14,muted);
+        ui.button(c,x+286,16,104,38,L"世界操作 ▾",47);
+        ui.button(c,x+397,16,68,38,L"帮助",23);
+        c.label(540,12,world.paused()?L"已暂停":L"运行中",14,muted);
+        c.label(540,36,dirty||source.empty()?L"尚未保存":L"已保存",13,dirty||source.empty()?0xf4c47b:mint);
         gx=220;gy=80;int gw=right-gx-6,gh=h-230;
         globe=render(*snap,camera,layer,gw,gh,id,enhanced);
         BITMAPINFO bi{};auto& info=bi.bmiHeader;
@@ -372,14 +374,6 @@ struct App {
         ui.choice(c,26,advanced?385:309,172,advanced?27:33,L"氮气柱压",19,layer==Layer::pressure);
         ui.button(c,26,advanced?420:356,172,32,labelMode==0?L"等值线  ·  自动标注":labelMode==1?L"等值线  ·  仅线":L"等值线  ·  已隐藏",37);
 
-        ui.section(c,14,advanced?476:418,196,h-(advanced?524:466),L"世界操作");
-        c.label(114,advanced?490:432,dirty||source.empty()?L"尚未保存":L"已保存",14,dirty||source.empty()?0xf4c47b:mint);
-        ui.button(c,26,advanced?524:466,82,34,L"保存",4);
-        ui.button(c,114,advanced?524:466,84,34,L"载入 ▾",39);
-        ui.button(c,26,advanced?565:507,172,34,L"新建星球 ▾",36);
-        c.fill(28,advanced?611:553,168,1,line);
-        ui.button(c,26,advanced?624:566,172,34,L"重置当前星球…",35);
-        c.label(28,advanced?672:614,source.empty()?L"初始参数 · "+std::to_wstring(snap->config.seed):source.substr(0,20),12,muted);
         int mid=(gx+right)/2;
         c.fill(gx,gy,gw,36,bg);
         c.label(gx+12,89,S(names[presetId])+L"   /   "+layers[int(layer)],16,ink,true);
@@ -448,8 +442,6 @@ struct App {
             c.label(x,288,L"区域环境",14,mint,true);
             item(320,L"氮气柱压",pressure.status==Status::noAir?L"无气层":pressure.raw?number(*pressure.raw/100)+L" hPa":L"无效");
             item(348,L"地表液体",cell.depthM==0?L"无液体":snap->config.waterKg?L"水":L"甲烷");
-            c.label(x,389,L"物种库存与分相见进阶模式",14,muted);
-            ui.button(c,x,422,266,36,L"在进阶模式查看此区域",22,false,true,122);
         }else{
         c.label(x,288,L"物种库存    /    mol",14,mint,true);
         for(int k=0;k<4;k++)item(316+k*22,layers[5+k],number(cell.mol[k],4));
@@ -487,11 +479,35 @@ struct App {
             int left=gx+(gw-580)/2,top=h/2-294;
             static constexpr const wchar_t* topics[]={L"观察地图",L"模拟时间",L"世界与存档",L"区域与历史",L"键盘快捷键"};
             S heading=page==40?L"固定分级表  /  米":L"帮助";
-            if(page>=42)heading+=S(L"   /   ")+topics[page-42];
+            bool worldPage=page==47||page==36||page==39;
+            if(worldPage)heading=page==47?L"世界操作":page==36?L"世界操作   /   新建星球":L"世界操作   /   载入";
+            else if(page>=42)heading+=S(L"   /   ")+topics[page-42];
             ui.section(c,left,top,580,588,heading);
-            ui.button(c,left+468,top+9,96,32,page>=42?L"返回  Esc":L"关闭  Esc",38);
+            ui.button(c,left+468,top+9,96,32,(worldPage?page!=47:page>=42)?L"返回  Esc":L"关闭  Esc",38);
             int row=top+74;
-            if(page==23){
+            if(worldPage){
+                c.label(left+24,row,S(names[presetId])+L"   ·   种子 "+std::to_wstring(snap->config.seed)+
+                    (dirty||source.empty()?L"   ·   尚未保存":L"   ·   已保存"),17,mint,true);
+                if(!source.empty())c.label(left+24,row+30,source.substr(0,48),14,muted);
+                row+=80;
+                auto option=[&](int command,S title,S note){
+                    ui.button(c,left+24,row,184,48,title,command);
+                    c.label(left+228,row+13,note,14,ink);row+=78;
+                };
+                if(page==47){
+                    option(4,L"保存",L"保存新一代，保留旧档");
+                    option(39,L"载入    ›",L"最新有效存档或指定文件");
+                    option(36,L"新建星球    ›",L"选择星球预设");
+                    c.fill(left+24,row,532,1,line);row+=20;
+                    option(35,L"重置当前星球…",L"按原参数恢复初态，需要确认");
+                }else if(page==39){
+                    option(5,L"载入最新有效存档…",L"在当前预设中查找");
+                    option(20,L"选择存档文件…",L"打开指定的 .obs 文件");
+                }else{
+                    for(int k=0;k<4;++k)option(30+k,S(names[k])+L"…",L"使用此预设创建新世界");
+                }
+                c.label(left+24,top+540,L"↑ ↓ 选择      Enter 执行      Esc 返回",14,muted);
+            }else if(page==23){
                 static constexpr const wchar_t* summaries[]={
                     L"旋转、缩放、查看原值和等值线",L"运行、暂停、单步和倍率",
                     L"新建、保存、载入和重置",L"标记、定位和翻阅记录",L"切换模式、选择图层和移动焦点"};
@@ -778,7 +794,7 @@ int controlsTest(HWND win,App& a){
     if(!a.ui.activate(a.ui.focus)||a.ui.focus==6)return 38;
     a.ui.focus=12;draw(true);
     if(a.ui.activate(6)||a.world.tracks().size()!=1)return 26;
-    click(6);click(4);
+    click(6);click(47);draw();click(4);draw();
     if(a.dirty||a.world.tracks().size()!=1)return 27;
     SendMessageW(win,WM_KEYDOWN,VK_SPACE,1L<<30);
     if(!a.world.paused())return 28;
@@ -799,8 +815,8 @@ int controlsTest(HWND win,App& a){
     a.root=root/"blocked";
     {std::ofstream out(a.root);out<<"blocked";}
     a.action(31,win);a.root=root;
-    draw();send(WM_MOUSEMOVE,point(4));draw();
-    if(a.warning.empty()||a.ui.hot!=4)return 43;
+    draw();send(WM_MOUSEMOVE,point(47));draw();
+    if(a.warning.empty()||a.ui.hot!=47)return 43;
     if(a.snap!=before||!a.dirty||a.status.find(L"保存失败")==S::npos)return 33;
     a.action(31,win);
     KillTimer(win,99);
@@ -876,6 +892,17 @@ int WINAPI WinMain(HINSTANCE inst,HINSTANCE,LPSTR,int show)try{
         }
         SendMessageW(win,WM_KEYDOWN,VK_ESCAPE,0);
         if(state.ui.focus!=23)return 54;
+        state.mode(false);shot(L"home");
+        if(state.ui.find(122)||state.ui.find(4)||!state.ui.find(47))return 59;
+        state.action(47,win);shot(L"world");
+        for(int branch:{36,39}){
+            state.action(branch,win);shot(branch==36?L"create":L"load");
+            if(state.page!=branch||!state.ui.find(branch==36?30:20))return 60;
+            SendMessageW(win,WM_KEYDOWN,VK_ESCAPE,0);paint(win,dc);
+            if(state.page!=47||state.ui.focus!=branch)return 61;
+        }
+        SendMessageW(win,WM_KEYDOWN,VK_ESCAPE,0);paint(win,dc);
+        if(state.page||state.ui.focus!=47)return 62;
         if(bandColor(Layer::depth,3600)==bandColor(Layer::depth,3900)||
            bandColor(Layer::depth,4100)==bandColor(Layer::depth,4300)||
            bandColor(Layer::depth,0)==bandColor(Layer::depth,.005))return 55;
@@ -970,7 +997,7 @@ int WINAPI WinMain(HINSTANCE inst,HINSTANCE,LPSTR,int show)try{
         if(!fs::create_directory(state.root))return 4;
         click(3);click(1);SendMessageW(win,WM_TIMER,1,0);click(1);
         if(state.snap->seconds!=1800||state.world.count()!=4)return 5;
-        click(4);click(22);state.choose(42);state.action(5,win);
+        SendMessageW(win,WM_KEYDOWN,'S',0);click(22);state.choose(42);state.action(5,win);
         if(!state.advanced||state.back||state.id!=locate(state.camera.project(0,0,1),64))return 7;
         dc=GetDC(win);paint(win,dc);ReleaseDC(win,dc);
         click(21);click(9);
