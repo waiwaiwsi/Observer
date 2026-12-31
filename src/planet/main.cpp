@@ -47,7 +47,12 @@ void report(std::ostream& out,const Environment& sim,RegionId id) {
     auto r=sim.read(id);
     auto sun=sim.sun();
     auto& l=sim.ledger();
-    out<<"thermal_model=W1-v1 fixed_phase=1 distance_m="<<sun.distanceM<<" normal_W_m2="<<sun.normalFlux
+    if(sim.state().runningProcesses&8){
+        auto p=sim.phase(id);
+        out<<"thermal_model=W2-v1 confined_pure_phase=1 moved_mol="<<l.movedMol<<" carried_J="<<l.carriedJ
+           <<"\nsolid_mol="<<p.solid<<" liquid_mol="<<p.liquid<<" vapour_mol="<<p.vapour<<"\n";
+    }else out<<"thermal_model=W1-v1 fixed_phase=1 ";
+    out<<"distance_m="<<sun.distanceM<<" normal_W_m2="<<sun.normalFlux
        <<" star_xyz="<<sun.direction.x<<','<<sun.direction.y<<','<<sun.direction.z
        <<"\nregion="<<id<<" incident_W_m2="<<r.incident<<" absorbed_W_m2="<<r.absorbed
        <<" outgoing_W_m2="<<r.outgoing<<" surface_K="<<r.surfaceK<<" air_K=";
@@ -102,6 +107,18 @@ void exportTables(const fs::path& dir,const PlanetState& s,const Environment* si
             env<<','<<c.airCapacity<<','<<(r.airK?s.airJ[i]:0)<<','<<c.pressurePa<<'\n';
         }
         env.close();
+        if(s.runningProcesses&8){
+            auto phase=open("phases.csv");
+            phase<<"id,solid_mol,liquid_mol,confined_vapour_mol\n";
+            for(RegionId i=0;i<s.mesh.regions.size();++i){
+                auto p=sim->phase(i);
+                phase<<i<<','<<p.solid<<','<<p.liquid<<','<<p.vapour<<'\n';
+            }
+            phase.close();
+            auto save=open("matter.txt");
+            sim->saveMatter(save);
+            save.close();
+        }
     }
     info.close();
 }
@@ -112,6 +129,7 @@ int main(int argc,char** argv) try {
             <<"--n N --seed U64 --set field value --lock field --unlock field --reroll U64\n"
             <<"--sync (circular zero tilt) --gravity g --period seconds --nitrogen kg --out new_folder\n"
             <<"W1: --steps ticks --dt seconds (default 1800) --speed steps_per_tick --paused --single --region id\n"
+            <<"W2: --matter [--resume matching_matter.txt] [--play] [--out new_folder]\n"
             <<"SI fields:";
         for(auto k:fields)std::cout<<' '<<k;
         std::cout<<"\nLock terrain to retain the noise seed. Liquid anchors at 100000 Pa: H2O 293.15 K, CH4 100 K.\n";
@@ -119,9 +137,13 @@ int main(int argc,char** argv) try {
     }
     auto c=preset(argv[1]);
     std::optional<fs::path> output;
-    unsigned ticks=0,speed=1;
+    unsigned ticks=0;
+    std::optional<unsigned> speed;
+    std::optional<fs::path> resume;
+    ThermalModel model;
     double dt=1800;
-    bool paused=false,single=false,run=false;
+    std::optional<bool> paused;
+    bool single=false,run=false;
     RegionId region=0;
     for(int i=2;i<argc;i++) {
         std::string_view opt=argv[i];
@@ -146,9 +168,12 @@ int main(int argc,char** argv) try {
         else {
             run=true;
             if(opt=="--steps")ticks=number<unsigned>(arg());
+            else if(opt=="--matter")model.matter=true;
+            else if(opt=="--resume"){resume=fs::path(arg());model.matter=true;}
             else if(opt=="--dt")dt=number<double>(arg());
             else if(opt=="--speed")speed=number<unsigned>(arg());
             else if(opt=="--paused")paused=true;
+            else if(opt=="--play")paused=false;
             else if(opt=="--single")single=true;
             else if(opt=="--region")region=number<RegionId>(arg());
             else throw std::invalid_argument("unknown option: "+std::string(opt));
@@ -156,11 +181,15 @@ int main(int argc,char** argv) try {
     }
     if(run){
         if(!(dt>0&&dt<=86400))throw std::invalid_argument("expected 0 < dt <= 86400");
-        Environment sim(c);
+        Environment sim(c,model);
+        if(resume){
+            std::ifstream in(*resume);
+            sim.restoreMatter(in);
+        }
         (void)sim.column(region);
-        sim.speed(speed);
-        sim.pause(paused);
-        if(!paused)for(unsigned k=0;k<ticks;++k)sim.tick(dt);
+        if(speed)sim.speed(*speed);
+        if(paused)sim.pause(*paused);
+        if(!paused.value_or(false))for(unsigned k=0;k<ticks;++k)sim.tick(dt);
         if(single)sim.step(dt);
         if(output)exportTables(*output,sim.state(),&sim,region);
         summary(std::cout,sim.state());

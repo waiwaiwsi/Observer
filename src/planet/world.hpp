@@ -62,6 +62,7 @@ struct PlanetState {
     // Empty until W1 initialization. A vacuum has no air-energy column.
     std::vector<double> surfaceJ{},airJ{};
     unsigned runningProcesses=0;
+    std::vector<double> liquidFraction{}; // derived W2 cache, not a second inventory
     Amounts totals() const;
     std::array<double,5> elements() const;
     double depth(RegionId id) const;

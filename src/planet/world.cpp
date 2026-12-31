@@ -83,7 +83,7 @@ double PlanetState::depth(RegionId i) const {
     double volume=0;
     for(size_t k=0;k<catalog.size();++k)if(catalog[k].phase==Phase::liquid)
         volume+=mol[k].at(i)*catalog[k].kgPerMol/catalog[k].liquidDensity;
-    return volume/mesh.regions.at(i).area;
+    return volume*(liquidFraction.empty()?1:liquidFraction.at(i))/mesh.regions.at(i).area;
 }
 double PlanetState::coverage() const {
     long double wet=0,area=0;
