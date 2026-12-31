@@ -101,7 +101,7 @@ struct App {
     POINT last{};
     Controls ui;
     int menuTip=0;
-    bool dropdown()const{return page&&page!=40&&page!=50;}
+    bool dropdown()const{return page&&page!=40&&page!=50&&page!=57&&page!=58;}
     void closeDropdown(){
         page=menuTip=0;ui.focus=returnKey;ui.cancel();ui.items.clear();invalidateMap();
     }
@@ -274,6 +274,8 @@ struct App {
         case 9:return L"定位下一处已标记区域";
         case 23:return L"查看操作说明与快捷键";
         case 35:return L"按原参数和种子恢复初态，需确认";
+        case 57:return L"查看截至历史光标的最近 144 步地温与物质收支";
+        case 58:return L"查看当前快照的全球累计收支";
         case 50:return L"按当前图层浏览区域，表内时刻固定，模拟继续运行";
         case 48:return L"加入或移除选区，首区为基准。仅影响当前视图";
         case 49:return L"清空临时比较，保留全部历史与标记";
@@ -394,6 +396,13 @@ struct App {
         Command cmd=decode(a);
         if(cmd==Command::none||confirming)return;
         menuTip=0;
+        if((a==57||a==58)&&advanced&&!page){
+            if(a==57&&!world.tracks().contains(id))return;
+            page=returnKey=a;ui.focus=38;ui.items.clear();invalidateMap();return;
+        }
+        if(a==38&&(page==57||page==58)){
+            page=0;ui.focus=returnKey;ui.items.clear();invalidateMap();return;
+        }
         if(a==50&&advanced&&!page){
             exportNotice.clear();table.frame=snap;table.rebuild(currentField(),compare);
             page=50;ui.focus=51;ui.items.clear();invalidateMap();return;
@@ -680,8 +689,11 @@ struct App {
         item(451,L"封闭汽相",phaseText(Field::vapour));
         }
         c.fill(x,483,266,1,line);
-        c.label(x,497,L"区域历史",15,mint,true);
-        ui.button(c,x+153,493,113,28,L"下个标记",9,false,!world.tracks().empty());
+        if(advanced){
+            ui.button(c,x,493,89,28,L"历史分析",57,false,marked);
+            ui.button(c,x+94,493,68,28,L"账本",58);
+        }else c.label(x,497,L"区域历史",15,mint,true);
+        ui.button(c,x+167,493,99,28,L"下个标记",9,false,!world.tracks().empty());
         if(marked){
             auto& track=world.tracks().at(id);
             auto& s=track[track.size()-1-back];
@@ -709,7 +721,67 @@ struct App {
                 c.fill(x-1,y-1,width+2,height+2,0x345260);
                 c.fill(x,y,width,height,panel);
             };
-            if(page==50){
+            if(page==57||page==58){
+                int x=(w-780)/2,y=(h-544)/2;
+                surface(x,y,780,544);
+                ui.button(c,x+656,y+14,100,32,L"关闭 Esc",38);
+                if(page==57){
+                    auto& track=world.tracks().at(id);
+                    size_t last=track.size()-1-back,first=last>144?last-144:0;
+                    auto& a=track[first];auto& b=track[last];
+                    c.label(x+24,y+20,L"区域 #"+std::to_wstring(id)+L"   /   历史地表温度",18,mint,true);
+                    c.label(x+24,y+65,clockText(a.seconds)+L"    →    "+clockText(b.seconds)+
+                        L"     ·     "+std::to_wstring(last-first+1)+L" 个样本",15,ink);
+                    double low=a.surfaceK,high=low,total=0,incoming=0,outgoing=0;
+                    for(size_t i=first;i<=last;++i){
+                        auto& point=track[i];total+=point.surfaceK;
+                        low=std::min(low,point.surfaceK);high=std::max(high,point.surfaceK);
+                        if(i>first){
+                            for(double f:point.incoming)incoming+=f;
+                            for(double f:point.outgoing)outgoing+=f;
+                        }
+                    }
+                    double span=b.seconds-a.seconds;
+                    c.fill(x+24,y+111,732,185,bg);
+                    c.label(x+34,y+124,number(high,8)+L" K",13,muted);
+                    c.label(x+34,y+263,number(low,8)+L" K",13,muted);
+                    auto pen=SelectObject(dc,GetStockObject(DC_PEN));SetDCPenColor(dc,rgb(mint));
+                    for(size_t i=first;i<=last;++i){
+                        auto& point=track[i];
+                        int px=x+172+(span?int(560*(point.seconds-a.seconds)/span):0);
+                        int py=y+204-(high>low?int(144*((point.surfaceK-low)/(high-low)-.5)):0);
+                        if(i==first||point.seconds-track[i-1].seconds!=Session::dt)MoveToEx(dc,px,py,nullptr);
+                        else LineTo(dc,px,py);
+                        c.fill(px-1,py-1,3,3,mint);
+                    }
+                    SelectObject(dc,pen);
+                    c.label(x+24,y+310,L"局部纵轴   ·   极差 "+number(high-low,6)+L" K    ·    横轴为模拟时间，间隔 600 s",14,muted);
+                    ui.field(c,x+24,y+351,L"样本均温",number(total/(last-first+1),8)+L" K");
+                    ui.field(c,x+400,y+351,L"时段温差",span?number(b.surfaceK-a.surfaceK,6)+L" K":L"样本不足");
+                    ui.field(c,x+24,y+386,L"平均变化率",span?number((b.surfaceK-a.surfaceK)*3600/span,6)+L" K/h":L"样本不足");
+                    ui.field(c,x+400,y+386,L"净流入",span?number(incoming-outgoing,6)+L" mol":L"样本不足");
+                    ui.field(c,x+24,y+421,L"累计流入",span?number(incoming,6)+L" mol":L"样本不足");
+                    ui.field(c,x+400,y+421,L"累计流出",span?number(outgoing,6)+L" mol":L"样本不足");
+                    ui.button(c,x+24,y+475,100,32,L"前一时刻",7,false,first<last);
+                    ui.button(c,x+134,y+475,100,32,L"后一时刻",8,false,back>0);
+                    c.label(x+276,y+482,back?L"历史光标固定，球面仍为当前世界":L"跟随最新样本，最多显示最近 144 步",14,muted);
+                }else{
+                    auto& book=snap->ledger;
+                    c.label(x+24,y+20,L"全球累计账本   /   "+clockText(snap->seconds),18,mint,true);
+                    int row=y+76;
+                    auto field=[&](S name,long double value,S unit=L" J"){
+                        std::wostringstream text;text<<std::scientific<<std::setprecision(10)<<value<<unit;
+                        ui.field(c,x+26,row,name,text.str(),276);row+=38;
+                    };
+                    field(L"入射能量",book.incident);field(L"反射能量",book.reflected);
+                    field(L"吸收能量",book.absorbed);field(L"向外辐射",book.outgoing);
+                    field(L"地表向气层传热",book.surfaceToAir);field(L"水平交换总量",book.horizontalGross);
+                    field(L"能量变化",book.energyChange);field(L"数值残差",book.residual);
+                    field(L"迁移物质",book.movedMol,L" mol");field(L"物质携带能量",book.carriedJ);
+                    ui.field(c,x+26,row,L"物理子步",std::to_wstring(book.substeps),276);
+                    c.label(x+26,y+502,L"内部交换与外部收支分列，不能重复加总。",14,muted);
+                }
+            }else if(page==50){
                 int x=(w-780)/2,y=(h-606)/2;
                 surface(x,y,780,606);
                 c.label(x+22,y+17,S(L"区域表   /   ")+(layer==Layer::phase?L"液相":layers[int(layer)]),18,mint,true);
@@ -1168,6 +1240,22 @@ int WINAPI WinMain(HINSTANCE inst,HINSTANCE,LPSTR,int show)try{
     auto win=CreateWindowW(wc.lpszClassName,L"Observer   /   行星观测台",WS_OVERLAPPEDWINDOW,
         CW_USEDEFAULT,CW_USEDEFAULT,1280,830,nullptr,nullptr,inst,nullptr);
     if(!win)return 1;
+    if(std::wstring_view(GetCommandLineW()).ends_with(L" --analysis-test")){
+        auto& a=state;auto cfg=preset("wet");cfg.n=16;
+        a.world=Session(cfg);a.resetView();a.mode(true);
+        a.action(57,win);if(a.page)return 140;
+        auto dc=GetDC(win);a.action(6,win);a.action(57,win);paint(win,dc);
+        if(a.page!=57||a.ui.activate(7)||a.ui.activate(8))return 141;
+        for(int i=0;i<150;++i)a.advance(true);
+        auto before=a.snap;
+        a.action(7,win);paint(win,dc,true);
+        if(a.back!=1||a.snap!=before||a.world.count()!=151)return 142;
+        a.advance(true);if(a.back!=2)return 143;
+        a.action(38,win);a.action(58,win);
+        auto book=a.snap->ledger;paint(win,dc);ReleaseDC(win,dc);
+        if(a.page!=58||a.world.engine().ledger()!=book||a.back!=2)return 144;
+        a.action(38,win);return a.ui.focus==58?0:145;
+    }
     if(std::wstring_view(GetCommandLineW()).ends_with(L" --csv-test")){
         auto dir=fs::temp_directory_path()/("observer-export-"+std::to_string(GetCurrentProcessId())+"-"+std::to_string(GetTickCount64()));
         if(!fs::create_directory(dir))return 130;
