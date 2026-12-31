@@ -119,13 +119,16 @@ void Environment::speed(unsigned steps) {
 void Environment::tick(double seconds) {
     if(!paused_)for(unsigned i=0;i<speed_;++i)step(seconds);
 }
-void Environment::step(double seconds) {
+void Environment::step(double seconds,std::vector<EdgeFlow>* flows) {
     require(seconds>0&&seconds<=86400&&std::isfinite(seconds),"step must be in (0,86400] seconds");
     double end=world_.time+seconds;
     require(end>world_.time,"time resolution exhausted");
-    integrate(end);
+    std::vector<EdgeFlow> staged;
+    if(flows)staged.resize(world_.mesh.edges.size());
+    integrate(end,flows?&staged:nullptr);
+    if(flows)flows->swap(staged);
 }
-void Environment::integrate(double end) {
+void Environment::integrate(double end,std::vector<EdgeFlow>* flows) {
     // Stage all substeps, including latent heat and derived caches.
     auto& w=world_;
     const auto& m=model_;
@@ -207,6 +210,7 @@ void Environment::integrate(double end) {
                 dn[e.a]-=q;dn[e.b]+=q;
                 ds[e.a]-=h;ds[e.b]+=h;
                 book.movedMol+=std::abs(q);book.carriedJ+=std::abs(h);
+                if(flows)(q>0?(*flows)[k].forward:(*flows)[k].reverse)+=std::abs(q);
             }
         }
         for(size_t i=0;i<cells.size();++i) {

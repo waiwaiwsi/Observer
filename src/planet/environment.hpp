@@ -34,6 +34,7 @@ struct Reading {
     double incident,absorbed,outgoing,surfaceK;
     std::optional<double> airK;
 };
+struct EdgeFlow { double forward=0,reverse=0; }; // mol, a->b and b->a
 class Environment {
     PlanetState world_;
     ThermalModel model_;
@@ -46,7 +47,7 @@ class Environment {
     double maxSeconds_;
     bool paused_=false;
     unsigned speed_=1;
-    void integrate(double end);
+    void integrate(double end,std::vector<EdgeFlow>* flows);
 public:
     explicit Environment(const Config&,ThermalModel model={},const std::vector<double>& dryInitialK={});
     const PlanetState& state() const {return world_;}
@@ -60,7 +61,7 @@ public:
     void pause(bool value){paused_=value;}
     void speed(unsigned steps);
     // Manual steps ignore pause. Tick is a scheduler action, not a render callback.
-    void step(double seconds);
+    void step(double seconds,std::vector<EdgeFlow>* flows=nullptr);
     void tick(double seconds);
 };
 }
