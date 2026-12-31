@@ -1,6 +1,6 @@
-# Observer 交接｜D1 已自验，继续 D2
+# Observer 交接｜D2 已自验，继续 D3
 
 - 用户临时授权持续自主开发，直到用户回来叫停或额度耗尽。每个阶段提交代码、测试原始输出和报告后直接推进。GPT、dot 作为参考，不等待签收。遇阻记录后转向独立任务。仅维护 Codex 文件。原始存档勿动。
 - 工作区 C:\Users\1vvx\Documents\ChatGPT\观察者，目标 D:\观察者项目，工具链 D:\ObserverEnv。无本地 Git，查 waiwaiwsi/Observer 开发分支 codex/observer-implementation-plan 和 main，先核对 blob。GitHub 同一提交交付报告与源码。构建用 LLVM、CMake、Ninja，隔离测试。
 - C 基线 b6d54b9，双方有条件通过。用户最新约定优先，顶栏世界操作和帮助展开，取消重复入口和图层提示，其他提示一秒，氮气柱压仅进阶。D1 [读数与性能报告](planet/ui-d1.md)，运行 build-ui-d1\src\planet\observer_viewer.exe。
-- D2 继续文件选择器、损坏指定档、焦点和真实交互，D3 布局 DPI、键盘、资源和兼容。W4-4 只读研究工具（区域表、比较、历史和 CSV），W4-5 长稳、容量、恢复。主线无生命星球，保留物理、历史、存档语义及未解决项。每轮原位更新。
+- D2 [文件事务](planet/ui-d2.md) 47/47，运行 build-ui-d2\src\planet\observer_viewer.exe。D3 焦点、真实交互、 布局 DPI、键盘、资源和兼容。W4-4 只读研究工具（区域表、比较、历史和 CSV），W4-5 长稳、容量、恢复。主线无生命星球，保留物理、历史、存档语义及未解决项。每轮原位更新。

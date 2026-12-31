@@ -235,7 +235,25 @@ struct App {
             owner.confirming=false;
         }
     };
-    void exchangeWorld(Command cmd,HWND hwnd){
+    // WM_INITDIALOG hook used only by --picker-test on the isolated test window.
+    struct PickerCase { S path; bool initialized=false; };
+    static UINT_PTR CALLBACK pickerHook(HWND child,UINT msg,WPARAM wp,LPARAM lp){
+        if(msg==WM_TIMER&&wp==88){
+            KillTimer(child,88);
+            auto test=reinterpret_cast<PickerCase*>(GetWindowLongPtrW(child,GWLP_USERDATA));
+            auto main=GetParent(child);
+            if(!test->path.empty())SendMessageW(main,CDM_SETCONTROLTEXT,0x480,reinterpret_cast<LPARAM>(test->path.c_str()));
+            PostMessageW(GetDlgItem(main,test->path.empty()?IDCANCEL:IDOK),BM_CLICK,0,0);
+            return 0;
+        }
+        if(msg!=WM_INITDIALOG)return 0;
+        auto test=reinterpret_cast<PickerCase*>(reinterpret_cast<OPENFILENAMEW*>(lp)->lCustData);
+        test->initialized=true;
+        SetWindowLongPtrW(child,GWLP_USERDATA,reinterpret_cast<LONG_PTR>(test));
+        SetTimer(child,88,300,nullptr);
+        return 0;
+    }
+    void exchangeWorld(Command cmd,HWND hwnd,PickerCase* test=nullptr){
         Guard guard(*this,hwnd);
         bool wasDirty=dirty;
         try{
@@ -246,18 +264,26 @@ struct App {
                 d.lpstrFilter=L"Observer (*.obs)\0*.obs\0\0";d.lpstrFile=path;
                 d.nMaxFile=32768;d.lpstrInitialDir=folder.c_str();
                 d.Flags=OFN_FILEMUSTEXIST|OFN_NOCHANGEDIR|OFN_PATHMUSTEXIST;
+                if(test){
+                    if(test->path.size()>=std::size(path))throw std::runtime_error("test path");
+                    std::copy(test->path.begin(),test->path.end(),path);
+                    d.Flags|=OFN_ENABLEHOOK|OFN_EXPLORER|OFN_DONTADDTORECENT;
+                    d.lpfnHook=pickerHook;d.lCustData=reinterpret_cast<LPARAM>(test);
+                }
                 if(!GetOpenFileNameW(&d)){
                     if(CommDlgExtendedError())warning=L"文件选择器失败，原世界已保留";
                     return;
                 }
             }
-            if(!confirm(hwnd))return;
             if(cmd==Command::open){
+                // Validate the exact file before prompting to save or discard anything.
                 auto next=Session::load(path);
+                if(!confirm(hwnd))return;
                 auto& cfg=next.engine().state().initial;
                 int n=cfg.methaneKg?3:!cfg.waterKg?1:cfg.waterKg==preset("ocean").waterKg?2:0;
                 replace(std::move(next),n,L"已打开指定存档 · 新保存将另建一代",fs::path(path).filename().wstring());
-            }else if(cmd==Command::latest){
+            }else if(!confirm(hwnd))return;
+            else if(cmd==Command::latest){
                 bool fallback=false;
                 auto next=Session::latest(slot(),fallback);
                 replace(std::move(next),presetId,fallback?L"最新档损坏，已回退至有效存档":L"已恢复最新有效存档",fallback?L"回退存档":L"最新有效存档",fallback);
@@ -673,6 +699,7 @@ void CALLBACK answerBox(HWND win,UINT,UINT_PTR,DWORD){
         }
         SelectObject(dc,old);DeleteObject(bmp);DeleteDC(dc);
     }
+    if(std::wstring_view(GetCommandLineW()).ends_with(L" --picker-test")&&S(title)!=L"Observer")return;
     ++dialogs;
     SendMessageW(win,WM_TIMER,1,0);
     if(response==1||S(title)==L"重置失败")PostMessageW(dlg,WM_CLOSE,0,0);
@@ -924,6 +951,41 @@ int WINAPI WinMain(HINSTANCE inst,HINSTANCE,LPSTR,int show)try{
     auto win=CreateWindowW(wc.lpszClassName,L"Observer   /   行星观测台",WS_OVERLAPPEDWINDOW,
         CW_USEDEFAULT,CW_USEDEFAULT,1280,830,nullptr,nullptr,inst,nullptr);
     if(!win)return 1;
+    if(std::wstring_view(GetCommandLineW()).ends_with(L" --picker-test")){
+        auto dir=fs::temp_directory_path()/("observer-picker-"+std::to_string(GetCurrentProcessId())+"-"+std::to_string(GetTickCount64()));
+        if(!fs::create_directory(dir))return 90;
+        state.root=dir;
+        auto cfg=preset("wet");cfg.n=8;
+        Session previous(cfg);previous.step();
+        auto valid=previous.save(state.slot());
+        auto broken=state.slot()/"world-000002.obs";
+        {std::ofstream out(broken);out<<"broken";}
+        state.world.pause(false);state.advance(false);state.choose(11);state.camera.zoom=2;
+        auto snap=state.snap;
+        auto unchanged=[&](){return state.snap==snap&&state.id==11&&state.camera.zoom==2&&
+            state.dirty&&!state.world.paused()&&!state.confirming;};
+        App::PickerCase cancel{},bad{broken.wstring()},good{valid.wstring()};
+        std::ofstream trace("picker-test.log");trace<<"cancel"<<std::endl;
+        state.exchangeWorld(Command::open,win,&cancel);
+        if(!cancel.initialized||!unchanged()||!state.warning.empty())return 91;
+        trace<<"bad"<<std::endl;
+        state.exchangeWorld(Command::open,win,&bad);
+        if(!bad.initialized||!unchanged()||state.warning.empty()||fs::exists(state.slot()/"world-000003.obs"))return 92;
+        response=0;SetTimer(win,99,60,answerBox);
+        trace<<"good dirty="<<state.dirty<<std::endl;
+        state.exchangeWorld(Command::open,win,&good);
+        KillTimer(win,99);
+        if(!good.initialized||!unchanged()||!dialogs)return 93;
+        state.dirty=false;
+        trace<<"good dirty="<<state.dirty<<std::endl;
+        state.exchangeWorld(Command::open,win,&good);
+        if(state.snap==snap||state.dirty||state.source!=valid.filename().wstring()||
+           state.world.engine().state()!=previous.engine().state())return 94;
+        state.action(5,win);
+        if(state.warning.empty()||state.source!=L"回退存档"||fs::file_size(broken)!=6||
+            state.world.engine().state()!=previous.engine().state())return 95;
+        fs::remove_all(dir);return 0;
+    }
     if(std::wstring_view(GetCommandLineW()).ends_with(L" --readout-test")){
         auto cfg=preset("dry");cfg.n=8;
         Session dry(cfg);
