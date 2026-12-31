@@ -1,4 +1,4 @@
-#include "globe.hpp"
+#include "bands.hpp"
 #include "fields.hpp"
 #include <map>
 #include <sstream>
@@ -144,9 +144,10 @@ Globe render(const Snapshot& s,Camera camera,Layer l,int w,int h,RegionId select
     }
     for(auto& cell:s.cells){
         double v=values[colors.size()];
-        unsigned color=0x30383e;
+        unsigned color=l==Layer::depth&&cell.depthM==0?0x30383e:0x644863;
         if(std::isfinite(v)){
             if(v<g.from||v>g.to){++g.outside;color=0xff39ad;}
+            else if(l==Layer::terrain||l==Layer::depth)color=bandColor(l,v);
             else color=ramp(l,(v-g.from)/(g.to-g.from));
         }
         if(l==Layer::phase){

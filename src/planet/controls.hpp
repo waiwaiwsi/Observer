@@ -4,9 +4,10 @@
 enum class Command : int { none, run, step, speed, save, latest, mark, older, newer,
     next, terrain, light, temperature, depth, phase, silica, nitrogen, water,
     methane, pressure, open, ordinary, advanced, help, enhance,
+    reset=35,newMenu,labels,closePage,loadMenu,scalePage,dismiss,
     wet=30, dry, ocean, methaneWorld };
 inline Command decode(int id){
-    return (id>=1&&id<=24)||(id>=30&&id<=33)?Command(id):Command::none;
+    return (id>=1&&id<=24)||(id>=35&&id<=41)||(id>=30&&id<=33)?Command(id):Command::none;
 }
 struct Button { RECT rect; int action,key; bool enabled; S name; };
 struct Theme {
@@ -49,7 +50,10 @@ struct Controls {
         focus=0;
     }
     void finish(){
-        if(!activate(focus))focus=0;
+        if(focus&&!activate(focus)){
+            if(find(focus))traverse(1);
+            else focus=activate(21)?21:0;
+        }
         if(!activate(down))down=0;
         if(!find(hot))hot=0;
     }
@@ -71,6 +75,28 @@ struct Controls {
         c.label(x,y+(h-theme.font-6)/2,name,theme.font,
                 !enabled?muted:color==theme.selected?bg:ink,active,w);
         if(active&&enabled&&focus!=key)c.fill(x+3,y+4,2,h-8,color==theme.selected?bg:mint);
+    }
+    void section(Canvas& c,int x,int y,int w,int h,S title){
+        c.fill(x,y,w,h,panel);
+        c.label(x+16,y+14,title,15,muted,true);
+    }
+    void field(Canvas& c,int x,int y,S key,S value,int offset=111){
+        c.label(x,y,key,14,muted);c.label(x+offset,y,value,14,ink);
+    }
+    void tip(Canvas& c,RECT r,S value){
+        c.fill(r.left,r.top,r.right-r.left,r.bottom-r.top,0x253f4b);
+        c.fill(r.left,r.top,3,r.bottom-r.top,mint);
+        c.label(r.left+10,r.top+6,value,14,ink);
+    }
+    int menu(HWND win,int key,std::initializer_list<std::pair<int,S>> options){
+        auto trigger=find(key);if(!trigger)return 0;
+        POINT origin{trigger->rect.left,trigger->rect.bottom};
+        ClientToScreen(win,&origin);
+        auto menu=CreatePopupMenu();if(!menu)return 0;
+        for(auto& [id,title]:options)AppendMenuW(menu,MF_STRING,id,title.c_str());
+        int choice=TrackPopupMenu(menu,TPM_RETURNCMD,origin.x,origin.y,0,win,nullptr);
+        DestroyMenu(menu);focus=key;
+        return choice;
     }
     void choice(Canvas& c,int x,int y,int w,int h,S title,int id,bool selected){
         button(c,x,y,w,h,title,id,selected);
