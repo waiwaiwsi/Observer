@@ -103,7 +103,7 @@ struct App {
         return !page&&displayed&&shownGeneration==generation&&p.x>=gx&&p.y>=gy+36&&
             p.x<gx+globe.width&&p.y<gy+globe.height;
     }
-    void invalidateMap(){displayed.reset();tracking=false;drag=false;hint.clear();}
+    void invalidateMap(){displayed.reset();pending=tracking=false;drag=false;hint.clear();}
     S inspect(POINT p)const{
         if(!inMap(p))return {};
         auto r=globe.pick(p.x-gx,p.y-gy);
@@ -143,6 +143,17 @@ struct App {
     S hint;
     POINT hover{};
     bool tracking=false;
+    static constexpr DWORD hoverDelay=1000;
+    bool pending=false;
+    ULONGLONG hoverStart=0;
+    void armHover(HWND win,POINT p,int key){
+        TRACKMOUSEEVENT cancel{sizeof(cancel),TME_CANCEL|TME_HOVER,win,0};
+        TrackMouseEvent(&cancel);
+        hover=p;ui.hot=key;hint.clear();tracking=false;menuTip=0;
+        hoverStart=GetTickCount64();pending=true;
+        TRACKMOUSEEVENT event{sizeof(event),TME_HOVER|TME_LEAVE,win,hoverDelay};
+        TrackMouseEvent(&event);
+    }
     S help(int a){
         switch(a){
         case 1:return L"运行或暂停模拟时间";
@@ -164,7 +175,7 @@ struct App {
         case 40:return L"查看固定分级的全部边界";
         case 41:return L"关闭状态提醒";
         case 24:return L"以当前全球温度范围增强对比，再按恢复绝对色标";
-        default:return a>=30?L"新建预设世界，替换当前世界":L"切换真实数据图层，线为插值，点击读取区域原值";
+        default:return a>=30&&a<=33?L"新建预设世界，替换当前世界":L"";
         }
     }
     void restart(HWND hwnd) noexcept{
@@ -259,6 +270,7 @@ struct App {
         if(cmd==Command::open||cmd==Command::latest||(cmd>=Command::wet&&cmd<=Command::methaneWorld)){
             exchangeWorld(cmd,hwnd);return;
         }
+        if(a==19&&!advanced)return;
         if(a>=10&&a<=19)invalidateMap();
         hint.clear();
         if(a==35){restart(hwnd);return;}
@@ -375,10 +387,10 @@ struct App {
             }
         }
         RestoreDC(dc,saved);
-        ui.section(c,14,82,196,advanced?384:322,L"观察图层");
+        ui.section(c,14,82,196,advanced?384:285,L"观察图层");
         for(int i=0;i<(advanced?9:5);i++)ui.choice(c,26,124+(advanced?29:37)*i,172,advanced?27:33,layers[i],10+i,int(layer)==i);
-        ui.choice(c,26,advanced?385:309,172,advanced?27:33,L"氮气柱压",19,layer==Layer::pressure);
-        ui.button(c,26,advanced?420:356,172,32,labelMode==0?L"等值线  ·  自动标注":labelMode==1?L"等值线  ·  仅线":L"等值线  ·  已隐藏",37);
+        if(advanced)ui.choice(c,26,385,172,27,L"氮气柱压",19,layer==Layer::pressure);
+        ui.button(c,26,advanced?420:319,172,32,labelMode==0?L"等值线  ·  自动标注":labelMode==1?L"等值线  ·  仅线":L"等值线  ·  已隐藏",37);
 
         int mid=(gx+right)/2;
         c.fill(gx,gy,gw,36,bg);
@@ -444,13 +456,13 @@ struct App {
         if(lineY<=254)item(lineY,L"气层温度",cell.light.airK?number(*cell.light.airK)+L" K":L"无气层");
         c.fill(x,275,266,1,line);
         if(!advanced){
-            auto pressure=query(*snap,id,Field::pressure);
             c.label(x,288,L"区域环境",14,mint,true);
-            item(320,L"氮气柱压",pressure.status==Status::noAir?L"无气层":pressure.raw?number(*pressure.raw/100)+L" hPa":L"无效");
-            item(348,L"地表液体",cell.depthM==0?L"无液体":snap->config.waterKg?L"水":L"甲烷");
+            item(320,L"地表液体",cell.depthM==0?L"无液体":snap->config.waterKg?L"水":L"甲烷");
         }else{
-        c.label(x,288,L"物种库存    /    mol",14,mint,true);
-        for(int k=0;k<4;k++)item(316+k*22,layers[5+k],number(cell.mol[k],4));
+        auto pressure=query(*snap,id,Field::pressure);
+        if(layer!=Layer::pressure)item(281,L"氮气柱压",pressure.status==Status::noAir?L"无气层":pressure.raw?number(*pressure.raw/100)+L" hPa":L"无效");
+        c.label(x,304,L"物种库存    /    mol",14,mint,true);
+        for(int k=0;k<4;k++)item(327+k*20,layers[5+k],number(cell.mol[k],4));
         auto phaseText=[&](Field f){
             auto d=query(*snap,id,f);
             return d.raw?number(*d.raw):S(d.status==Status::unsupported?L"不支持":L"不适用");
@@ -524,7 +536,7 @@ struct App {
                 switch(page){
                 case 42:
                     entry(L"旋转与缩放",L"拖动球面旋转，在地图上滚动滚轮缩放。");
-                    entry(L"悬停预览",L"指向区域查看当前图层的数值、单位和时刻。");
+                    entry(L"悬停预览",L"停留一秒查看当前图层的数值、单位和时刻。");
                     entry(L"点击固定",L"单击选中区域，右栏持续显示该区域的读数。");
                     entry(L"区域原值",L"悬停和选区读数都来自所选网格的原始数据。");
                     entry(L"等值线",L"线条由网格插值得出，线值可能与区域原值不同。");
@@ -554,7 +566,7 @@ struct App {
                     break;
                 case 46:
                     entry(L"Tab",L"切换普通和进阶模式，保留观察位置。");
-                    entry(L"1 – 5   /   6 – 9",L"选择环境层或进阶库存层。气压从左栏选择。");
+                    entry(L"1 – 5   /   6 – 9",L"选择环境层或进阶库存层。柱压仅在进阶模式显示。");
                     entry(L"空格",L"运行或暂停。");
                     entry(L"→",L"推进 10 分钟模拟时间，然后暂停。");
                     entry(L"S",L"保存当前世界。");
@@ -707,7 +719,7 @@ LRESULT CALLBACK handle(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp)try{
             return 0;
         }
         if(a.confirming)return 0;
-        a.tracking=false;a.hint.clear();
+        a.pending=a.tracking=false;a.hint.clear();
         if(a.ui.press(p)){if(a.ui.down)SetCapture(hwnd);break;}
         if(!a.inMap(p))return 0;
         a.ui.focus=0;a.drag=true;a.moved=false;a.last=p;SetCapture(hwnd);return 0;
@@ -716,19 +728,18 @@ LRESULT CALLBACK handle(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp)try{
             auto key=a.ui.hit(p);
             if(a.dropdown()){
                 if(key==a.ui.hot)return 0;
-                a.menuTip=0;a.ui.hot=key;
+                a.armHover(hwnd,p,key);
                 if(!a.ui.down&&key){
                     if(key==36||key==39||(key>=42&&key<=46))a.page=key;
                     else if(key==4||key==35)a.page=47;
                     a.ui.focus=key;
                 }
-                TRACKMOUSEEVENT ev{sizeof(ev),TME_HOVER|TME_LEAVE,hwnd,350};
-                TrackMouseEvent(&ev);break;
+                break;
             }
-            S text=key?a.help(a.ui.find(key)->action):a.inspect(p);
-            if(key==a.ui.hot&&text==a.hint)return 0;
-            a.ui.hot=key;a.hint=text;a.hover=p;a.tracking=true;
-            TRACKMOUSEEVENT ev{sizeof(ev),TME_LEAVE,hwnd,0};TrackMouseEvent(&ev);
+            if(key==a.ui.hot&&key&&(a.pending||a.tracking))return 0;
+            bool visible=a.tracking||key!=a.ui.hot;
+            a.armHover(hwnd,p,key);
+            if(!visible)return 0;
             break;
         }
         if(abs(p.x-a.last.x)+abs(p.y-a.last.y)<2)return 0;
@@ -736,12 +747,19 @@ LRESULT CALLBACK handle(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp)try{
         a.camera.lat=std::clamp(a.camera.lat+(p.y-a.last.y)*.005/a.camera.zoom,-1.57,1.57);
         a.last=p;a.moved=true;break;
     case WM_MOUSEHOVER:
-        if(a.dropdown()&&a.ui.hit(p)==a.ui.hot)a.menuTip=a.ui.hot;
+        if(!a.pending||a.drag||a.ui.down||a.ui.hit(p)!=a.ui.hot)return 0;
+        if(GetTickCount64()-a.hoverStart<App::hoverDelay)return 0;
+        a.pending=false;
+        if(a.dropdown())a.menuTip=a.ui.hot;
+        else if(!a.page){
+            a.hover=p;a.tracking=true;
+            a.hint=a.ui.hot?a.help(a.ui.find(a.ui.hot)->action):a.inspect(p);
+        }
         break;
-    case WM_MOUSELEAVE:a.menuTip=0;a.tracking=false;a.hint.clear();a.ui.hot=0;break;
+    case WM_MOUSELEAVE:a.menuTip=0;a.pending=a.tracking=false;a.hint.clear();a.ui.hot=0;break;
     case WM_CANCELMODE:case WM_KILLFOCUS:case WM_CAPTURECHANGED:
         if(msg!=WM_CAPTURECHANGED&&a.dropdown())a.closeDropdown();
-        a.tracking=false;a.ui.cancel();a.drag=false;a.hint.clear();
+        a.pending=a.tracking=false;a.ui.cancel();a.drag=false;a.hint.clear();
         if(msg!=WM_CAPTURECHANGED&&GetCapture()==hwnd)ReleaseCapture();
         break;
     case WM_LBUTTONUP:{
@@ -755,11 +773,12 @@ LRESULT CALLBACK handle(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp)try{
     case WM_MOUSEWHEEL:
         ScreenToClient(hwnd,&p);
         if(!a.inMap(p)||a.ui.hit(p))return 0;
+        a.pending=a.tracking=false;
         a.camera.zoom=std::clamp(a.camera.zoom*pow(1.15,GET_WHEEL_DELTA_WPARAM(wp)/120.),.55,8.);
         a.hint.clear();break;
     case WM_KEYDOWN:
         if(a.confirming||a.ui.down||a.drag||(lp&(1L<<30)))return 0;
-        a.tracking=false;a.hint.clear();a.ui.hot=0;
+        a.pending=a.tracking=false;a.hint.clear();a.ui.hot=0;
         if(a.page){
             a.menuTip=0;
             if(wp==VK_ESCAPE||wp==VK_RIGHT)a.action(38,hwnd);
@@ -833,7 +852,11 @@ int controlsTest(HWND win,App& a){
     if(!a.world.paused())return 28;
     auto q=MAKELPARAM(500,300);
     auto expected=a.globe.pick(500-a.gx,300-a.gy);
-    send(WM_MOUSEMOVE,q);auto hint=a.hint;
+    if(a.ui.find(19)||!a.help(12).empty())return 66;
+    a.action(19,win);if(a.layer==Layer::pressure)return 67;
+    send(WM_MOUSEMOVE,q);send(WM_MOUSEHOVER,q);
+    if(a.tracking||!a.hint.empty())return 68;
+    Sleep(1010);send(WM_MOUSEHOVER,q);auto hint=a.hint;
     if(expected==Globe::space||hint.empty())return 29;
     send(WM_LBUTTONDOWN,q);a.world.pause(false);send(WM_TIMER);
     if(a.snap==a.displayed||a.inspect({500,300})!=hint)return 30;
@@ -891,7 +914,7 @@ int WINAPI WinMain(HINSTANCE inst,HINSTANCE,LPSTR,int show)try{
             state.world=Session(cfg);state.resetView();state.presetId=i;
             auto before=state.world.engine().state();
             for(auto l:{Layer::terrain,Layer::depth,Layer::temperature,Layer::pressure}){
-                state.layer=l;
+                state.mode(l==Layer::pressure);state.layer=l;
                 for(double zoom:{1.,3.2}){
                     state.camera.zoom=zoom;
                     S name=std::to_wstring(i)+L"-"+std::to_wstring(int(l))+(zoom>1?L"-near":L"-far");
@@ -908,8 +931,12 @@ int WINAPI WinMain(HINSTANCE inst,HINSTANCE,LPSTR,int show)try{
                 }
             }
         }
-        state.mode(true);state.camera.zoom=1;state.layer=Layer::terrain;shot(L"advanced");
-        SendMessageW(win,WM_MOUSEMOVE,0,MAKELPARAM(500,300));shot(L"reading");
+        state.mode(false);state.layer=Layer::terrain;state.mode(true);state.camera.zoom=1;
+        state.action(19,win);shot(L"pressure");
+        if(!state.ui.find(19)||state.layer!=Layer::pressure)return 69;
+        state.mode(false);if(state.layer!=Layer::terrain)return 70;
+        state.mode(true);shot(L"advanced");
+        SendMessageW(win,WM_MOUSEMOVE,0,MAKELPARAM(500,300));Sleep(1010);SendMessageW(win,WM_MOUSEHOVER,0,MAKELPARAM(500,300));shot(L"reading");
         SendMessageW(win,WM_MOUSELEAVE,0,0);
         state.action(40,win);shot(L"bands");state.action(38,win);
         state.action(23,win);shot(L"help");
@@ -933,7 +960,7 @@ int WINAPI WinMain(HINSTANCE inst,HINSTANCE,LPSTR,int show)try{
         SendMessageW(win,WM_MOUSEMOVE,0,pt);
         paint(win,dc);
         if(state.page!=39||state.menuTip||!state.ui.find(20))return 63;
-        SendMessageW(win,WM_MOUSEHOVER,0,pt);
+        Sleep(1010);SendMessageW(win,WM_MOUSEHOVER,0,pt);
         shot(L"hover-load");
         if(state.menuTip!=39)return 64;
         SendMessageW(win,WM_LBUTTONDOWN,0,0);
@@ -964,7 +991,7 @@ int WINAPI WinMain(HINSTANCE inst,HINSTANCE,LPSTR,int show)try{
                 for(int i=0;i<144;i++)state.world.step();
                 state.resetView();
             }
-            state.mode(key==L"advanced");
+            state.mode(key==L"advanced"||key==L"pressure");
             state.layer=key==L"terrain"?Layer::terrain:key==L"light"?Layer::light:key==L"depth"?Layer::depth:
                 key==L"pressure"?Layer::pressure:Layer::temperature;
             state.enhanced=key==L"enhanced";
