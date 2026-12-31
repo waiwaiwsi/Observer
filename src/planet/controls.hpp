@@ -5,9 +5,10 @@ enum class Command : int { none, run, step, speed, save, latest, mark, older, ne
     next, terrain, light, temperature, depth, phase, silica, nitrogen, water,
     methane, pressure, open, ordinary, advanced, help, enhance,
     reset=35,newMenu,labels,closePage,loadMenu,scalePage,dismiss,
+    mapHelp,timeHelp,worldHelp,historyHelp,keyHelp,
     wet=30, dry, ocean, methaneWorld };
 inline Command decode(int id){
-    return (id>=1&&id<=24)||(id>=35&&id<=41)||(id>=30&&id<=33)?Command(id):Command::none;
+    return (id>=1&&id<=24)||(id>=35&&id<=46)||(id>=30&&id<=33)?Command(id):Command::none;
 }
 struct Button { RECT rect; int action,key; bool enabled; S name; };
 struct Theme {

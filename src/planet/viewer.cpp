@@ -258,10 +258,17 @@ struct App {
             }
             if(choice)action(choice,hwnd);return;
         }
+        if(a>=42&&a<=46){
+            if(page==23){page=a;ui.focus=38;ui.items.clear();tracking=false;}
+            return;
+        }
+        if(a==38&&page>=42){
+            ui.focus=page;page=23;ui.items.clear();tracking=false;return;
+        }
         if(a==23||a==40||a==38){
             if(a!=38)returnKey=a;
             page=a==38?0:a;
-            ui.focus=page?38:returnKey;ui.items.clear();invalidateMap();return;
+            ui.focus=page==23?42:page?38:returnKey;ui.items.clear();invalidateMap();return;
         }
         if(a==24){enhanced=!enhanced;invalidateMap();}
         if(a==19)layer=Layer::pressure;
@@ -296,7 +303,7 @@ struct App {
         ui.button(c,x+90,16,100,38,L"单步 10 分钟",2);
         ui.button(c,x+196,16,60,38,std::to_wstring(world.rate())+L" ×",3);
         c.fill(x+272,22,1,26,line);
-        ui.button(c,x+285,16,119,38,L"帮助与快捷键",23);
+        ui.button(c,x+322,16,82,38,L"帮助",23);
         c.label(585,25,world.paused()?L"已暂停":L"运行中",14,muted);
         gx=220;gy=80;int gw=right-gx-6,gh=h-230;
         globe=render(*snap,camera,layer,gw,gh,id,enhanced);
@@ -360,23 +367,19 @@ struct App {
             }
         }
         RestoreDC(dc,saved);
-        ui.section(c,14,82,196,384,L"观察图层");
-        for(int i=0;i<(advanced?9:5);i++)ui.choice(c,26,124+29*i,172,27,layers[i],10+i,int(layer)==i);
-        ui.choice(c,26,advanced?385:269,172,27,L"氮气柱压",19,layer==Layer::pressure);
-        ui.button(c,26,420,172,32,labelMode==0?L"等值线  ·  自动标注":labelMode==1?L"等值线  ·  仅线":L"等值线  ·  已隐藏",37);
-        if(!advanced){
-            c.label(30,321,L"悬停预览，点击固定",14,ink);
-            c.label(30,349,L"读数来自区域原值",14,muted);
-            c.label(30,373,L"线条为网格插值",14,muted);
-        }
-        ui.section(c,14,476,196,h-524,L"世界操作");
-        c.label(114,490,dirty||source.empty()?L"尚未保存":L"已保存",14,dirty||source.empty()?0xf4c47b:mint);
-        ui.button(c,26,524,82,34,L"保存",4);
-        ui.button(c,114,524,84,34,L"载入 ▾",39);
-        ui.button(c,26,565,172,34,L"新建星球 ▾",36);
-        c.fill(28,611,168,1,line);
-        ui.button(c,26,624,172,34,L"重置当前星球…",35);
-        c.label(28,672,source.empty()?L"初始参数 · "+std::to_wstring(snap->config.seed):source.substr(0,20),12,muted);
+        ui.section(c,14,82,196,advanced?384:322,L"观察图层");
+        for(int i=0;i<(advanced?9:5);i++)ui.choice(c,26,124+(advanced?29:37)*i,172,advanced?27:33,layers[i],10+i,int(layer)==i);
+        ui.choice(c,26,advanced?385:309,172,advanced?27:33,L"氮气柱压",19,layer==Layer::pressure);
+        ui.button(c,26,advanced?420:356,172,32,labelMode==0?L"等值线  ·  自动标注":labelMode==1?L"等值线  ·  仅线":L"等值线  ·  已隐藏",37);
+
+        ui.section(c,14,advanced?476:418,196,h-(advanced?524:466),L"世界操作");
+        c.label(114,advanced?490:432,dirty||source.empty()?L"尚未保存":L"已保存",14,dirty||source.empty()?0xf4c47b:mint);
+        ui.button(c,26,advanced?524:466,82,34,L"保存",4);
+        ui.button(c,114,advanced?524:466,84,34,L"载入 ▾",39);
+        ui.button(c,26,advanced?565:507,172,34,L"新建星球 ▾",36);
+        c.fill(28,advanced?611:553,168,1,line);
+        ui.button(c,26,advanced?624:566,172,34,L"重置当前星球…",35);
+        c.label(28,advanced?672:614,source.empty()?L"初始参数 · "+std::to_wstring(snap->config.seed):source.substr(0,20),12,muted);
         int mid=(gx+right)/2;
         c.fill(gx,gy,gw,36,bg);
         c.label(gx+12,89,S(names[presetId])+L"   /   "+layers[int(layer)],16,ink,true);
@@ -482,23 +485,66 @@ struct App {
             ui.items.clear();
             c.fill(gx,75,gw,h-116,bg);
             int left=gx+(gw-580)/2,top=h/2-294;
-            ui.section(c,left,top,580,588,page==23?L"操作说明与键盘快捷键":L"固定分级表  /  米");
-            ui.button(c,left+468,top+9,96,32,L"关闭  Esc",38);
-            int row=top+66;
+            static constexpr const wchar_t* topics[]={L"观察地图",L"模拟时间",L"世界与存档",L"区域与历史",L"键盘快捷键"};
+            S heading=page==40?L"固定分级表  /  米":L"帮助";
+            if(page>=42)heading+=S(L"   /   ")+topics[page-42];
+            ui.section(c,left,top,580,588,heading);
+            ui.button(c,left+468,top+9,96,32,page>=42?L"返回  Esc":L"关闭  Esc",38);
+            int row=top+74;
             if(page==23){
-                auto entry=[&](S key,S text){ui.field(c,left+26,row,key,text,166);row+=39;};
-                entry(L"观察地图",L"拖动旋转，滚轮缩放，悬停预览，单击固定区域");
-                entry(L"地图读数",L"色块取区域原值，等值线插值。局部增强仅改显示");
-                entry(L"Tab",L"切换普通与进阶模式，保留当前观察位置");
-                entry(L"1 – 5   /   6 – 9",L"环境图层 / 进阶库存。气压可在左栏选择");
-                entry(L"空格",L"运行或暂停");
-                entry(L"→",L"推进 600 秒模拟时间，然后暂停");
-                entry(L"F6   /   Shift + F6",L"下一个 / 上一个可用控件");
-                entry(L"Enter   /   Esc",L"执行当前控件 / 退出焦点或关闭此页");
-                entry(L"S",L"保存新一代，保留旧档");
-                entry(L"载入",L"恢复最新有效档，或选择指定文件");
-                entry(L"重置当前星球",L"按原参数和种子恢复，确认后清除本次历史与标记");
-                entry(L"研究区域",L"标记后开始记录，翻阅历史不改变模拟时间");
+                static constexpr const wchar_t* summaries[]={
+                    L"旋转、缩放、查看原值和等值线",L"运行、暂停、单步和倍率",
+                    L"新建、保存、载入和重置",L"标记、定位和翻阅记录",L"切换模式、选择图层和移动焦点"};
+                for(int i=0;i<5;++i){
+                    ui.button(c,left+24,row,178,56,S(topics[i])+L"    ›",42+i);
+                    c.label(left+224,row+17,summaries[i],15,ink);
+                    row+=89;
+                }
+                c.label(left+24,top+542,L"↑ ↓ 选择      Enter 打开      Esc 关闭",14,muted);
+            }else if(page>=42){
+                auto entry=[&](S key,S text){ui.field(c,left+26,row,key,text,154);row+=53;};
+                switch(page){
+                case 42:
+                    entry(L"旋转与缩放",L"拖动球面旋转，在地图上滚动滚轮缩放。");
+                    entry(L"悬停预览",L"指向区域查看当前图层的数值、单位和时刻。");
+                    entry(L"点击固定",L"单击选中区域，右栏持续显示该区域的读数。");
+                    entry(L"区域原值",L"悬停和选区读数都来自所选网格的原始数据。");
+                    entry(L"等值线",L"线条由网格插值得出，线值可能与区域原值不同。");
+                    entry(L"显示标注",L"点击等值线按钮切换自动标注、仅线和隐藏。");
+                    entry(L"分级表",L"在高程或液深图例旁查看各色带的实际范围。");
+                    entry(L"局部增强",L"按当前温度范围增强对比，仅改变显示。");
+                    break;
+                case 43:
+                    entry(L"运行与暂停",L"点击顶部运行按钮开始模拟，再次点击暂停。");
+                    entry(L"单步 10 分钟",L"推进 600 秒模拟时间，然后暂停。");
+                    entry(L"倍率",L"点击倍率切换每次调度推进的步数。");
+                    entry(L"查看帮助",L"打开帮助期间，运行中的模拟仍会继续。");
+                    break;
+                case 44:
+                    entry(L"新建星球",L"从四种预设中选择，新世界需要主动保存。");
+                    entry(L"保存",L"新建一代存档，并保留旧档。");
+                    entry(L"载入最新",L"恢复当前预设下最新的有效存档。");
+                    entry(L"选择存档",L"打开指定的 .obs 文件替换当前世界。");
+                    entry(L"重置当前星球",L"按原参数和种子恢复初态，确认后清除当前进展、");
+                    entry(L"",L"区域标记和历史。磁盘上的旧档和导出文件保留。");
+                    break;
+                case 45:
+                    entry(L"标记",L"先点击区域，再点右栏的标记按钮开始记录。");
+                    entry(L"下个标记",L"定位到下一个已标记区域。");
+                    entry(L"区域历史",L"点击时间两侧的箭头翻阅样本，不改变模拟时钟。");
+                    entry(L"保存记录",L"保存当前世界时一并保留标记与历史。");
+                    break;
+                case 46:
+                    entry(L"Tab",L"切换普通和进阶模式，保留观察位置。");
+                    entry(L"1 – 5   /   6 – 9",L"选择环境层或进阶库存层。气压从左栏选择。");
+                    entry(L"空格",L"运行或暂停。");
+                    entry(L"→",L"推进 10 分钟模拟时间，然后暂停。");
+                    entry(L"S",L"保存当前世界。");
+                    entry(L"F6 / Shift + F6",L"向后或向前移动控件焦点。");
+                    entry(L"Enter / Esc",L"执行焦点操作或退出焦点。");
+                    entry(L"帮助内",L"上下键选择，Enter 打开，Esc 逐级返回。");
+                    break;
+                }
             }else{
                 auto b=bands(layer);
                 for(size_t i=0;i<b.size();++i){
@@ -627,7 +673,7 @@ LRESULT CALLBACK handle(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp)try{
     case WM_TIMER:if(a.confirming||a.world.paused()||!IsWindowEnabled(hwnd))return 0;a.advance(false);break;
     case WM_SIZE:if(GetCapture()==hwnd)ReleaseCapture();a.invalidateMap();a.ui.cancel();a.ui.items.clear();break;
     case WM_LBUTTONDOWN:
-        if(a.page&&a.ui.hit(p)!=38)return 0;
+        if(a.page&&!a.ui.hit(p))return 0;
         if(a.confirming)return 0;
         a.tracking=false;a.hint.clear();
         if(a.ui.press(p)){if(a.ui.down)SetCapture(hwnd);break;}
@@ -667,7 +713,13 @@ LRESULT CALLBACK handle(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp)try{
     case WM_KEYDOWN:
         if(a.confirming||a.ui.down||a.drag||(lp&(1L<<30)))return 0;
         a.tracking=false;a.hint.clear();a.ui.hot=0;
-        if(a.page){if(wp==VK_ESCAPE||wp==VK_RETURN)a.action(38,hwnd);break;}
+        if(a.page){
+            if(wp==VK_ESCAPE)a.action(38,hwnd);
+            else if(wp==VK_RETURN)a.action(a.ui.activate(a.ui.focus),hwnd);
+            else if(wp==VK_UP||wp==VK_DOWN||wp==VK_F6)
+                a.ui.traverse(wp==VK_UP||(wp==VK_F6&&GetKeyState(VK_SHIFT)<0)?-1:1);
+            break;
+        }
         if(wp==VK_F6)a.ui.traverse(GetKeyState(VK_SHIFT)<0?-1:1);
         if(wp==VK_ESCAPE)a.ui.focus=0;
         if(wp==VK_RETURN)a.action(a.ui.activate(a.ui.focus),hwnd);
@@ -811,7 +863,18 @@ int WINAPI WinMain(HINSTANCE inst,HINSTANCE,LPSTR,int show)try{
         SendMessageW(win,WM_MOUSEMOVE,0,MAKELPARAM(500,300));shot(L"reading");
         SendMessageW(win,WM_MOUSELEAVE,0,0);
         state.action(40,win);shot(L"bands");state.action(38,win);
-        state.action(23,win);shot(L"help");state.action(38,win);
+        state.action(23,win);shot(L"help");
+        for(int topic=42;topic<=46;++topic){
+            if(state.ui.focus!=topic)return 56;
+            SendMessageW(win,WM_KEYDOWN,VK_RETURN,0);
+            if(state.page!=topic)return 57;
+            if(topic==42)shot(L"map-help");else paint(win,dc);
+            SendMessageW(win,WM_KEYDOWN,VK_ESCAPE,0);
+            paint(win,dc);
+            if(state.page!=23||state.ui.focus!=topic)return 58;
+            SendMessageW(win,WM_KEYDOWN,VK_DOWN,0);
+        }
+        SendMessageW(win,WM_KEYDOWN,VK_ESCAPE,0);
         if(state.ui.focus!=23)return 54;
         if(bandColor(Layer::depth,3600)==bandColor(Layer::depth,3900)||
            bandColor(Layer::depth,4100)==bandColor(Layer::depth,4300)||
