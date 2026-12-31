@@ -32,3 +32,5 @@ rc2_target(b_contract tests/b_contract.cpp)
 rc2_target(b_run src/b_run.cpp)
 add_test(NAME b.balance COMMAND b_balance)
 add_test(NAME b.contract COMMAND b_contract)
+
+add_subdirectory(src/planet)
