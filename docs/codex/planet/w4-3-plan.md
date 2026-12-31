@@ -2,7 +2,7 @@
 
 **状态：提交审查，尚未开发。** 由用户和 ChatGPT 审查，供 dot 独立复核。用户确认实施范围后再开工。以下参数、测试和交付物均为计划。
 
-依据：[新增用户需求](https://github.com/waiwaiwsi/Observer/blob/1bd199e05d6873f2cc3bc5f9c190328b594b63b7/docs/chatgpt/planet-w4-3-user-requirements.md) · [ChatGPT 第二阶段验收](https://github.com/waiwaiwsi/Observer/blob/1bd199e05d6873f2cc3bc5f9c190328b594b63b7/docs/chatgpt/planet-w4-2-acceptance.md) · [dot 第二阶段验收](https://github.com/waiwaiwsi/Observer/blob/1bd199e05d6873f2cc3bc5f9c190328b594b63b7/docs/dot/planet/w4-2-acceptance-review.md) · [双模式原则](https://github.com/waiwaiwsi/Observer/blob/1bd199e05d6873f2cc3bc5f9c190328b594b63b7/docs/chatgpt/observer-dual-mode-design-principles.md) · [正式计划](https://github.com/waiwaiwsi/Observer/blob/1bd199e05d6873f2cc3bc5f9c190328b594b63b7/docs/chatgpt/planet-development-plan.md)
+依据：[新增用户需求](https://github.com/waiwaiwsi/Observer/blob/01d19241fc2e50ea272ad0e2ad72a249e5558186/docs/chatgpt/planet-w4-3-user-requirements.md) · [ChatGPT 第二阶段验收](https://github.com/waiwaiwsi/Observer/blob/01d19241fc2e50ea272ad0e2ad72a249e5558186/docs/chatgpt/planet-w4-2-acceptance.md) · [dot 第二阶段验收](https://github.com/waiwaiwsi/Observer/blob/01d19241fc2e50ea272ad0e2ad72a249e5558186/docs/dot/planet/w4-2-acceptance-review.md) · [双模式原则](https://github.com/waiwaiwsi/Observer/blob/01d19241fc2e50ea272ad0e2ad72a249e5558186/docs/chatgpt/observer-dual-mode-design-principles.md) · [正式计划](https://github.com/waiwaiwsi/Observer/blob/01d19241fc2e50ea272ad0e2ad72a249e5558186/docs/chatgpt/planet-development-plan.md)
 
 基线为 [W4-2 源码 7d3ee02](https://github.com/waiwaiwsi/Observer/blob/7d3ee02a09c8ad4a1fc2c55e4e8741c109fb7f98/src/planet/viewer.cpp) 与 [交付报告](w4-2-report.md)。既有 Windows 41/41 是上一阶段证据。本次只提交计划。
 
