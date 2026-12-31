@@ -1,4 +1,4 @@
-#include "world.hpp"
+#include "environment.hpp"
 #include <algorithm>
 #include <charconv>
 #include <filesystem>
@@ -22,7 +22,7 @@ void summary(std::ostream& out,const PlanetState& s) {
     const auto& c=s.initial;
     auto [lo,hi]=std::minmax_element(s.bed.begin(),s.bed.end());
     out<<std::setprecision(17)<<"schema="<<c.schema<<" rules="<<c.rules<<" data="<<c.data
-       <<" processes="<<c.processes<<" time_s="<<s.time<<" seed="<<c.seed<<" terrain_seed="<<c.terrainSeed()
+       <<" processes="<<s.runningProcesses<<" time_s="<<s.time<<" seed="<<c.seed<<" terrain_seed="<<c.terrainSeed()
        <<" N="<<c.n<<" regions="<<s.mesh.regions.size()<<" edges="<<s.mesh.edges.size()<<"\nlocked=";
     for(auto& field:c.locked)out<<field<<' ';
     out<<"\nmass_kg="<<c.mass<<" radius_m="<<c.radius<<" gravity_m_s2="<<s.body.gravity
@@ -31,7 +31,7 @@ void summary(std::ostream& out,const PlanetState& s) {
        <<"\naxis_m="<<c.axis<<" eccentricity="<<c.ecc<<" periapsis_m="<<s.body.periapsis
        <<" period_s="<<s.body.orbitalPeriod<<" spin_s="<<c.spin<<" synchronous="<<c.synchronous
        <<" tilt_rad="<<c.tilt<<" phase_rad="<<c.phase<<" rotation_rad="<<c.rotation
-       <<"\ntemperature_K="<<c.temperature<<" pressure_Pa="<<c.pressure
+       <<(s.surfaceJ.empty()?"\ntemperature_K=":"\ninitial_temperature_K=")<<c.temperature<<" pressure_Pa="<<c.pressure
        <<" relief_m="<<c.relief<<" bed_min_m="<<*lo<<" bed_max_m="<<*hi
        <<" coverage="<<s.coverage()<<" initial_level_m=";
     if(s.initialLevel)out<<*s.initialLevel;else out<<"none";
@@ -43,7 +43,22 @@ void summary(std::ostream& out,const PlanetState& s) {
     for(double x:s.elements())out<<" "<<x;
     out<<"\n";
 }
-void exportTables(const fs::path& dir,const PlanetState& s) {
+void report(std::ostream& out,const Environment& sim,RegionId id) {
+    auto r=sim.read(id);
+    auto sun=sim.sun();
+    auto& l=sim.ledger();
+    out<<"thermal_model=W1-v1 fixed_phase=1 distance_m="<<sun.distanceM<<" normal_W_m2="<<sun.normalFlux
+       <<" star_xyz="<<sun.direction.x<<','<<sun.direction.y<<','<<sun.direction.z
+       <<"\nregion="<<id<<" incident_W_m2="<<r.incident<<" absorbed_W_m2="<<r.absorbed
+       <<" outgoing_W_m2="<<r.outgoing<<" surface_K="<<r.surfaceK<<" air_K=";
+    if(r.airK)out<<*r.airK;else out<<"none";
+    out<<" N2_Pa="<<sim.column(id).pressurePa<<"\nsubsteps="<<l.substeps
+       <<" incident_J="<<l.incident<<" reflected_J="<<l.reflected<<" absorbed_J="<<l.absorbed
+       <<" outgoing_J="<<l.outgoing<<" surface_to_air_J="<<l.surfaceToAir
+       <<" horizontal_gross_J="<<l.horizontalGross<<" delta_J="<<l.energyChange
+       <<" residual_J="<<l.residual<<"\n";
+}
+void exportTables(const fs::path& dir,const PlanetState& s,const Environment* sim=nullptr,RegionId id=0) {
     if(!fs::create_directory(dir))throw std::invalid_argument("use a new output directory");
     auto open=[&](const char* file) {
         std::ofstream out;
@@ -74,6 +89,20 @@ void exportTables(const fs::path& dir,const PlanetState& s) {
     edges.close();
     auto info=open("summary.txt");
     summary(info,s);
+    if(sim){
+        report(info,*sim,id);
+        auto env=open("environment.csv");
+        env<<"id,incident_W_m2,absorbed_W_m2,outgoing_W_m2,surface_K,surface_J_K,surface_J,air_K,air_J_K,air_J,N2_Pa\n";
+        for(RegionId i=0;i<s.mesh.regions.size();++i){
+            auto r=sim->read(i);
+            auto& c=sim->column(i);
+            env<<i<<','<<r.incident<<','<<r.absorbed<<','<<r.outgoing<<','<<r.surfaceK
+               <<','<<c.surfaceCapacity<<','<<s.surfaceJ[i]<<',';
+            if(r.airK)env<<*r.airK;
+            env<<','<<c.airCapacity<<','<<(r.airK?s.airJ[i]:0)<<','<<c.pressurePa<<'\n';
+        }
+        env.close();
+    }
     info.close();
 }
 }
@@ -82,6 +111,7 @@ int main(int argc,char** argv) try {
         std::cout<<"observer_planet dry|wet|ocean|methane [options, applied left to right]\n"
             <<"--n N --seed U64 --set field value --lock field --unlock field --reroll U64\n"
             <<"--sync (circular zero tilt) --gravity g --period seconds --nitrogen kg --out new_folder\n"
+            <<"W1: --steps ticks --dt seconds (default 1800) --speed steps_per_tick --paused --single --region id\n"
             <<"SI fields:";
         for(auto k:fields)std::cout<<' '<<k;
         std::cout<<"\nLock terrain to retain the noise seed. Liquid anchors at 100000 Pa: H2O 293.15 K, CH4 100 K.\n";
@@ -89,6 +119,10 @@ int main(int argc,char** argv) try {
     }
     auto c=preset(argv[1]);
     std::optional<fs::path> output;
+    unsigned ticks=0,speed=1;
+    double dt=1800;
+    bool paused=false,single=false,run=false;
+    RegionId region=0;
     for(int i=2;i<argc;i++) {
         std::string_view opt=argv[i];
         auto arg=[&]() -> std::string_view {
@@ -109,11 +143,33 @@ int main(int argc,char** argv) try {
             c.synchronous=true;
         }
         else if(opt=="--out")output=fs::path(arg());
-        else throw std::invalid_argument("unknown option: "+std::string(opt));
+        else {
+            run=true;
+            if(opt=="--steps")ticks=number<unsigned>(arg());
+            else if(opt=="--dt")dt=number<double>(arg());
+            else if(opt=="--speed")speed=number<unsigned>(arg());
+            else if(opt=="--paused")paused=true;
+            else if(opt=="--single")single=true;
+            else if(opt=="--region")region=number<RegionId>(arg());
+            else throw std::invalid_argument("unknown option: "+std::string(opt));
+        }
+    }
+    if(run){
+        if(!(dt>0&&dt<=86400))throw std::invalid_argument("expected 0 < dt <= 86400");
+        Environment sim(c);
+        (void)sim.column(region);
+        sim.speed(speed);
+        sim.pause(paused);
+        if(!paused)for(unsigned k=0;k<ticks;++k)sim.tick(dt);
+        if(single)sim.step(dt);
+        if(output)exportTables(*output,sim.state(),&sim,region);
+        summary(std::cout,sim.state());
+        report(std::cout,sim,region);
+        return 0;
     }
     auto state=generate(c);
     if(output)exportTables(*output,state);
     summary(std::cout,state);
 } catch(const std::exception& ex) {
-    std::cerr<<"W0: "<<ex.what()<<"\n";return 1;
+    std::cerr<<"planet: "<<ex.what()<<"\n";return 1;
 }

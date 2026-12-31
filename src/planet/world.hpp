@@ -59,6 +59,9 @@ struct PlanetState {
     std::vector<double> bed;
     std::array<std::vector<double>,catalog.size()> mol;
     std::optional<double> initialLevel;
+    // Empty until W1 initialization. A vacuum has no air-energy column.
+    std::vector<double> surfaceJ{},airJ{};
+    unsigned runningProcesses=0;
     Amounts totals() const;
     std::array<double,5> elements() const;
     double depth(RegionId id) const;

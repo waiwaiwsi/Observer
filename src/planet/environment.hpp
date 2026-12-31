@@ -1,0 +1,55 @@
+#pragma once
+#include "sun.hpp"
+#include <cstddef>
+
+namespace planet {
+// W1 effective coefficients, not spectroscopic data. No phase conversion.
+struct ThermalModel {
+    unsigned version=1;
+    double rockCp=750,gasCv=740; // J/(kg K)
+    double mixedDepth=1; // m; remaining liquid is thermally isolated
+    double rockAlbedo=.25,waterAlbedo=.08,methaneAlbedo=.12;
+    double infraredOpacity=8e-5; // m^2/kg
+    double sensible=6; // W/(m^2 K), scaled by column mass
+    double surfaceConductance=2e8,airConductance=2e10; // W/K per unit arc ratio
+    bool radiation=true;
+};
+struct Column {
+    double surfaceCapacity,airCapacity; // J/K
+    double albedo,emissivity,exchange,pressurePa;
+    bool operator==(const Column&) const = default;
+};
+struct Ledger {
+    long double incident=0,reflected=0,absorbed=0,outgoing=0;
+    long double surfaceToAir=0,horizontalGross=0,energyChange=0,residual=0;
+    uint64_t substeps=0;
+    bool operator==(const Ledger&) const = default;
+};
+struct Reading {
+    double incident,absorbed,outgoing,surfaceK;
+    std::optional<double> airK;
+};
+class Environment {
+    PlanetState world_;
+    ThermalModel model_;
+    std::vector<Column> columns_;
+    std::vector<double> edgeFactor_,weight_;
+    Ledger ledger_;
+    double maxSeconds_;
+    bool paused_=false;
+    unsigned speed_=1;
+    void integrate(double end);
+public:
+    explicit Environment(const Config&,ThermalModel model={},const std::vector<double>& dryInitialK={});
+    const PlanetState& state() const {return world_;}
+    const Column& column(RegionId id) const {return columns_.at(id);}
+    const Ledger& ledger() const {return ledger_;}
+    Sun sun() const {return illumination(world_.initial,world_.body,world_.time);}
+    Reading read(RegionId id) const;
+    void pause(bool value){paused_=value;}
+    void speed(unsigned steps);
+    // Manual steps ignore pause. Tick is a scheduler action, not a render callback.
+    void step(double seconds);
+    void tick(double seconds);
+};
+}
