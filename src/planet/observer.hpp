@@ -22,6 +22,7 @@ struct Snapshot {
     Config config;
     double seconds;
     Ledger ledger;
+    Sun star{};
     std::vector<Observation> cells; // RegionId is the index within this world
 };
 class Session {

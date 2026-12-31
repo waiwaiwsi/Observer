@@ -7,7 +7,7 @@ Session::Session(const Config& c):sim_(c,ThermalModel{.matter=true}){}
 std::shared_ptr<const Snapshot> Session::snapshot() const{
     auto& w=sim_.state();
     auto out=std::make_shared<Snapshot>();
-    out->config=w.initial;out->seconds=w.time;out->ledger=sim_.ledger();
+    out->star=sim_.sun();out->config=w.initial;out->seconds=w.time;out->ledger=sim_.ledger();
     out->cells.reserve(w.bed.size());
     for(RegionId i=0;i<w.bed.size();++i){
         Observation cell{w.mesh.regions[i].normal,w.bed[i],w.depth(i),w.mesh.regions[i].area,
