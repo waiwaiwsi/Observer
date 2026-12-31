@@ -1,6 +1,9 @@
 #define NOMINMAX
 #include <windows.h>
 #include <windowsx.h>
+#include <chrono>
+#define PSAPI_VERSION 2
+#include <psapi.h>
 #include <commdlg.h>
 #include <algorithm>
 #include <cmath>
@@ -23,6 +26,12 @@ S number(double v,int digits=2){
     if(std::abs(v)>=1e6||(v&&std::abs(v)<.01))s<<std::scientific;
     else s<<std::fixed;
     s<<std::setprecision(digits)<<v;return s.str();
+}
+S depthText(double m){
+    if(!std::isfinite(m)||m<0)return L"不可用";
+    if(m==0)return L"0 m · 无液";
+    if(m<.01)return number(m,3)+L" m · 痕量";
+    return number(m)+L" m";
 }
 S clockText(double t){
     long long a=t;
@@ -90,14 +99,19 @@ struct App {
         constexpr Field keys[]={Field::bed,Field::incident,Field::temperature,Field::depth,
             Field::liquid,Field::silica,Field::nitrogen,Field::water,Field::methane,Field::pressure};
         auto d=query(s,r,keys[int(layer)]);
-        if(!d.raw)return d.status==Status::noAir?L"无气层":L"不可用";
-        if(layer==Layer::depth&&*d.raw==0)return L"0 m · 无液";
+        if(d.status==Status::noAir)return L"无气层";
+        if(d.status==Status::noLiquid)return L"0 m · 无液";
+        if(d.status!=Status::valid||!d.raw)return L"不可用";
+        if(layer==Layer::depth&&*d.raw<.01)return depthText(*d.raw);
         S unit=layer==Layer::pressure?L" hPa":layer==Layer::light?L" W/m²":
             layer==Layer::temperature?L" K":int(layer)>=4?L" mol":L" m";
         return number(*d.raw/(layer==Layer::pressure?100.:1.),layer==Layer::temperature?6:2)+unit;
     }
     std::shared_ptr<const Snapshot> displayed;
     Camera projection{};
+    RegionId renderedId=Globe::space;
+    Layer renderedLayer=Layer::terrain;
+    bool renderedEnhance=false;
     unsigned generation=0,shownGeneration=0;
     bool inMap(POINT p)const{
         return !page&&displayed&&shownGeneration==generation&&p.x>=gx&&p.y>=gy+36&&
@@ -326,7 +340,14 @@ struct App {
         c.label(540,12,world.paused()?L"已暂停":L"运行中",14,muted);
         c.label(540,36,dirty||source.empty()?L"尚未保存":L"已保存",13,dirty||source.empty()?0xf4c47b:mint);
         gx=220;gy=80;int gw=right-gx-6,gh=h-230;
-        globe=render(*snap,camera,layer,gw,gh,id,enhanced);
+        // Only reuse the map buffer. Text, focus and exclusion boxes are laid out again.
+        if(!displayed||displayed!=snap||shownGeneration!=generation||
+           renderedId!=id||renderedLayer!=layer||renderedEnhance!=enhanced||
+           projection.lon!=camera.lon||projection.lat!=camera.lat||projection.zoom!=camera.zoom||
+           globe.width!=gw||globe.height!=gh){
+            globe=render(*snap,camera,layer,gw,gh,id,enhanced);
+            renderedId=id;renderedLayer=layer;renderedEnhance=enhanced;
+        }
         BITMAPINFO bi{};auto& info=bi.bmiHeader;
         info.biSize=sizeof(info);info.biWidth=gw;info.biHeight=-gh;info.biPlanes=1;info.biBitCount=32;
         SetDIBitsToDevice(dc,gx,gy,gw,gh,0,0,0,gh,globe.pixels.data(),&bi,DIB_RGB_COLORS);
@@ -451,7 +472,7 @@ struct App {
         };
         row(Layer::temperature,L"地表温度",temp.raw?number(*temp.raw,6)+L" K":L"无效");
         row(Layer::terrain,L"高程",number(cell.bedM)+L" m");
-        row(Layer::depth,L"液深",number(cell.depthM)+L" m");
+        row(Layer::depth,L"液深",depthText(cell.depthM));
         row(Layer::light,L"日照",number(cell.light.incident)+L" W/m²");
         if(lineY<=254)item(lineY,L"气层温度",cell.light.airK?number(*cell.light.airK)+L" K":L"无气层");
         c.fill(x,275,266,1,line);
@@ -903,6 +924,79 @@ int WINAPI WinMain(HINSTANCE inst,HINSTANCE,LPSTR,int show)try{
     auto win=CreateWindowW(wc.lpszClassName,L"Observer   /   行星观测台",WS_OVERLAPPEDWINDOW,
         CW_USEDEFAULT,CW_USEDEFAULT,1280,830,nullptr,nullptr,inst,nullptr);
     if(!win)return 1;
+    if(std::wstring_view(GetCommandLineW()).ends_with(L" --readout-test")){
+        auto cfg=preset("dry");cfg.n=8;
+        Session dry(cfg);
+        auto sample=*dry.snapshot();
+        state.layer=Layer::pressure;
+        if(state.reading(sample,0)!=L"无气层")return 71;
+        sample.cells[0].mol[1]=1;
+        if(state.reading(sample,0)!=L"0.00 hPa")return 72;
+        state.layer=Layer::depth;
+        if(state.reading(sample,0)!=L"0 m · 无液")return 73;
+        for(auto& c:sample.cells)c.depthM=.000012;
+        if(state.reading(sample,0).find(L"痕量")==S::npos)return 74;
+        auto trace=render(sample,Camera{},Layer::depth,120,120,Globe::space);
+        if(trace.legend(Layer::depth).find(L"0.000012")==S::npos)return 75;
+        for(auto l:{Layer::terrain,Layer::depth}){
+            auto list=bands(l);
+            for(size_t i=1;i<list.size();++i){
+                auto cut=list[i].from;
+                if(bandColor(l,std::nextafter(cut,-INFINITY))!=list[i-1].color||
+                   bandColor(l,cut)!=list[i].color||bandColor(l,std::nextafter(cut,INFINITY))!=list[i].color)return 76;
+            }
+        }
+        if(bandColor(Layer::depth,6100)!=bandColor(Layer::depth,7900))return 77;
+        auto dc=GetDC(win);
+        for(int i=0;i<40;++i){
+            state.camera.zoom=.55+i*.17;
+            state.layer=i%2?Layer::terrain:Layer::depth;
+            state.enhanced=i%3==0;
+            state.choose(i);
+            paint(win,dc);paint(win,dc);
+            auto reference=render(*state.snap,state.camera,state.layer,state.globe.width,state.globe.height,state.id,state.enhanced);
+            if(reference.ids!=state.globe.ids||reference.pixels!=state.globe.pixels)return 78;
+            for(size_t j=0;j<state.tags.size();++j)for(size_t k=0;k<j;++k){
+                RECT common;if(IntersectRect(&common,&state.tags[j],&state.tags[k]))return 79;
+            }
+        }
+        ReleaseDC(win,dc);return 0;
+    }
+    if(std::wstring_view(GetCommandLineW()).ends_with(L" --profile-ui")){
+        using Clock=std::chrono::steady_clock;
+        std::ofstream out("ui-profile.csv");
+        out<<"n,trial,paint_ms,hover_paint_ms,inspect_us,step_ms,working_set_bytes\n";
+        auto dc=GetDC(win);
+        for(int n:{32,64}){
+            auto cfg=preset("wet");cfg.n=n;
+            state.world=Session(cfg);state.resetView();
+            paint(win,dc);GdiFlush();
+            auto avg=[](int count,auto task){
+                auto t=Clock::now();
+                for(int i=0;i<count;++i)task(i);
+                return std::chrono::duration<double,std::milli>(Clock::now()-t).count()/count;
+            };
+            for(int trial=1;trial<=3;++trial){
+                state.tracking=false;
+                double moving=avg(12,[&](int i){
+                    state.camera.lon=.5+.007*i;paint(win,dc);GdiFlush();
+                });
+                state.tracking=true;
+                double hoverCost=avg(12,[&](int i){
+                    state.hover={500+i*4,300};paint(win,dc);GdiFlush();
+                });
+                size_t length=0;
+                double inspect=avg(500,[&](int i){length+=state.inspect({500+i%50,300}).size();});
+                if(!length)return 81;
+                double step=avg(12,[&](int){state.advance(true);});
+                PROCESS_MEMORY_COUNTERS pm{};
+                if(!GetProcessMemoryInfo(GetCurrentProcess(),&pm,sizeof(pm)))return 82;
+                out<<n<<","<<trial<<","<<moving<<","<<hoverCost<<","<<inspect*1000<<","<<step<<","<<pm.WorkingSetSize<<"\n";
+            }
+        }
+        ReleaseDC(win,dc);return out?0:83;
+    }
+
     if(std::wstring_view(GetCommandLineW()).ends_with(L" --atlas")){
         auto dc=GetDC(win);
         auto shot=[&](S name){

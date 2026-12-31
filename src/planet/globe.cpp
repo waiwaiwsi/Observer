@@ -109,6 +109,9 @@ std::wstring Globe::legend(Layer l) const{
     s<<(l==Layer::depth?L"液区 ":L"实际 ");
     auto format=[](double x,int p){std::wostringstream t;t<<std::fixed<<std::setprecision(p)<<x;return t.str();};
     int p=l==Layer::temperature?6:2;
+    if(l==Layer::depth&&low>0&&low<.01){
+        p=std::min(17,2+int(std::ceil(-std::log10(low))));
+    }
     while(low!=high&&p<17&&format(low,p)==format(high,p))++p;
     if(std::max(std::abs(low),std::abs(high))>1e7||p==17)s<<std::setprecision(17)<<low<<L" ~ "<<high;
     else s<<format(low,p)<<L" ~ "<<format(high,p);
