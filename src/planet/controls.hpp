@@ -6,11 +6,11 @@ enum class Command : int { none, run, step, speed, save, latest, mark, older, ne
     methane, pressure, open, ordinary, advanced, help, enhance,
     reset=35,newMenu,labels,closePage,loadMenu,scalePage,dismiss,
     mapHelp,timeHelp,worldHelp,historyHelp,keyHelp,worldMenu,compareToggle,compareClear,
-    regions,sortRegions,filterRegions,prevRegions,nextRegions,refreshRegions,
+    regions,sortRegions,filterRegions,prevRegions,nextRegions,refreshRegions,exportRegions,
     firstRow=60,lastRow=69,
     wet=30, dry, ocean, methaneWorld };
 inline Command decode(int id){
-    return (id>=1&&id<=24)||(id>=35&&id<=55)||(id>=60&&id<=69)||(id>=30&&id<=33)?Command(id):Command::none;
+    return (id>=1&&id<=24)||(id>=35&&id<=56)||(id>=60&&id<=69)||(id>=30&&id<=33)?Command(id):Command::none;
 }
 struct Button { RECT rect; int action,key; bool enabled; S name; };
 struct Theme {

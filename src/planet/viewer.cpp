@@ -130,6 +130,51 @@ struct App {
             });
         }
     } table;
+    S exportNotice;
+    fs::path exportTable(const fs::path& dir)const{
+        using namespace display;
+        if(!table.frame||table.rows.empty())throw std::runtime_error("empty table");
+        auto& frame=*table.frame;auto& cfg=frame.config;
+        auto field=currentField();auto desc=describe(field);
+        static constexpr const char* states[]={"valid","no_air","no_liquid","not_applicable","unsupported","unrecorded","invalid"};
+        static constexpr const char* sorts[]={"id","ascending","descending"};
+        static constexpr const char* filters[]={"all","valid","comparison"};
+        fs::create_directories(dir);
+        auto stem=L"regions-"+std::to_wstring(GetCurrentProcessId())+L"-"+std::to_wstring(GetTickCount64());
+        auto temp=dir/(stem+L".part");
+        auto dest=dir/(stem+L".csv");
+        if(!fs::create_directory(temp))throw std::runtime_error("busy");
+        auto staged=temp/"data";
+        try{
+            std::ofstream f;f.exceptions(std::ios::badbit|std::ios::failbit);
+            f.imbue(std::locale::classic());f.open(staged,std::ios::binary);
+            f<<"\xEF\xBB\xBF"<<"schema,rules,data,world_seed,terrain_seed,n,seconds,filter,sort,region_id,lat_deg,lon_deg,area_m2,field,unit,status,value,reference_id,delta\r\n";
+            f<<std::setprecision(std::numeric_limits<double>::max_digits10);
+            for(auto& row:table.rows){
+                auto& cell=frame.cells.at(row.id);
+                auto n=cell.normal;
+                auto d=query(frame,row.id,field);
+                f<<cfg.schema<<','<<cfg.rules<<','<<cfg.data<<','<<cfg.seed<<','<<cfg.terrainSeed()<<','<<cfg.n
+                 <<','<<frame.seconds<<','<<filters[table.filter]<<','<<sorts[table.sort]<<','<<row.id
+                 <<','<<asin(std::clamp(n.z,-1.,1.))*180/3.141592653589793<<','<<atan2(n.y,n.x)*180/3.141592653589793
+                 <<','<<cell.areaM2<<','<<desc.source<<','<<desc.unit<<','<<states[int(d.status)]<<',';
+                if(d.status==Status::valid||d.status==Status::noLiquid)f<<*d.raw;
+                f<<',';
+                if(!compare.empty())f<<compare.front();
+                f<<',';
+                if(!compare.empty()&&row.value){
+                    auto ref=query(frame,compare.front(),field);
+                    if(ref.status==Status::valid&&ref.raw)f<<*row.value-*ref.raw;
+                }
+                f<<"\r\n";
+            }
+            f.close();
+            if(!MoveFileW(staged.c_str(),dest.c_str()))throw std::runtime_error("publish");
+        }catch(...){
+            std::error_code ec;fs::remove(staged,ec);fs::remove(temp,ec);throw;
+        }
+        std::error_code ec;fs::remove(temp,ec);return dest;
+    }
     std::vector<RegionId> compare;
     display::Field currentField()const{
         using namespace display;
@@ -350,10 +395,19 @@ struct App {
         if(cmd==Command::none||confirming)return;
         menuTip=0;
         if(a==50&&advanced&&!page){
-            table.frame=snap;table.rebuild(currentField(),compare);
+            exportNotice.clear();table.frame=snap;table.rebuild(currentField(),compare);
             page=50;ui.focus=51;ui.items.clear();invalidateMap();return;
         }
         if(page==50){
+            if(a==56){
+                if(table.rows.empty())return;
+                try{
+                    auto path=exportTable(root.parent_path()/"ObserverExports");
+                    exportNotice=L"已导出 "+std::to_wstring(table.rows.size())+L" 行";
+                    status=L"ObserverExports / "+path.filename().wstring();
+                }catch(...){exportNotice=L"导出失败，请检查目录与可用空间";}
+                return;
+            }
             if(a==38||(a>=60&&a<=69)){
                 if(a!=38){
                     auto k=table.start+size_t(a-60);
@@ -368,6 +422,7 @@ struct App {
             if(a==53&&table.start>=10)table.start-=10;
             if(a==54&&table.start+10<table.rows.size())table.start+=10;
             if(a==51||a==52||a==55){
+                exportNotice.clear();
                 if(a==51)table.sort=(table.sort+1)%3;
                 if(a==52)table.filter=(table.filter+1)%3;
                 if(a==55)table.frame=snap;
@@ -663,7 +718,9 @@ struct App {
                 ui.button(c,x+662,y+12,96,32,L"关闭 Esc",38);
                 ui.button(c,x+22,y+60,142,32,table.sort==0?L"按区域编号":table.sort==1?L"原值升序":L"原值降序",51);
                 ui.button(c,x+174,y+60,142,32,table.filter==0?L"全部区域":table.filter==1?L"仅有效值":L"比较集合",52);
-                c.label(x+345,y+67,L"点击编号定位到当前世界，不写入标记",14,muted);
+                c.label(x+330,y+67,L"点击编号定位到当前世界",14,muted);
+                ui.button(c,x+526,y+60,232,32,L"导出筛选结果 CSV · "+std::to_wstring(table.rows.size())+L" 行",56,false,!table.rows.empty());
+                c.label(x+254,y+557,exportNotice.empty()?L"导出到程序目录 / ObserverExports":exportNotice,13,mint);
                 int lineY=y+110;
                 ui.field(c,x+24,lineY,L"区域编号",L"区域原值",114);
                 c.label(x+339,lineY,L"纬度 / °",14,muted);c.label(x+451,lineY,L"经度 / °",14,muted);
@@ -1111,6 +1168,31 @@ int WINAPI WinMain(HINSTANCE inst,HINSTANCE,LPSTR,int show)try{
     auto win=CreateWindowW(wc.lpszClassName,L"Observer   /   行星观测台",WS_OVERLAPPEDWINDOW,
         CW_USEDEFAULT,CW_USEDEFAULT,1280,830,nullptr,nullptr,inst,nullptr);
     if(!win)return 1;
+    if(std::wstring_view(GetCommandLineW()).ends_with(L" --csv-test")){
+        auto dir=fs::temp_directory_path()/("observer-export-"+std::to_string(GetCurrentProcessId())+"-"+std::to_string(GetTickCount64()));
+        if(!fs::create_directory(dir))return 130;
+        auto& a=state;a.root=dir/"ObserverSaves";a.mode(true);
+        a.layer=Layer::pressure;a.choose(0);a.action(48,win);
+        auto sample=std::make_shared<Snapshot>(*a.snap);
+        sample->cells[0].pressurePa=101325.125;sample->cells[1].pressurePa=101323.25;
+        sample->cells[2].pressurePa=0;sample->cells[2].mol[1]=0;
+        a.snap=sample;a.action(50,win);a.advance(true);
+        auto f=a.exportTable(dir);
+        std::ifstream in(f,std::ios::binary);std::string line;
+        for(int i=0;i<2;++i)std::getline(in,line);
+        if(!line.ends_with(",pressurePa,Pa,valid,101325.125,0,0\r"))return 131;
+        std::getline(in,line);
+        if(!line.ends_with(",pressurePa,Pa,valid,101323.25,0,-1.875\r"))return 132;
+        std::getline(in,line);
+        if(!line.ends_with(",pressurePa,Pa,no_air,,0,\r"))return 133;
+        in.close();
+        a.action(52,win);a.action(52,win);a.action(56,win);
+        if(a.exportNotice!=L"已导出 1 行")return 134;
+        auto dc=GetDC(win);paint(win,dc,true);ReleaseDC(win,dc);
+        try{a.exportTable(f);return 135;}catch(const std::exception&){}
+        if(!fs::is_regular_file(f)||a.snap->seconds!=600)return 136;
+        fs::remove_all(dir);return 0;
+    }
     if(std::wstring_view(GetCommandLineW()).ends_with(L" --regions-test")){
         auto& a=state;
         a.mode(true);a.layer=Layer::depth;a.action(50,win);
