@@ -77,6 +77,11 @@ struct App {
     bool dirty=false,drag=false,moved=false;
     POINT last{};
     Controls ui;
+    int menuTip=0;
+    bool dropdown()const{return page&&page!=40;}
+    void closeDropdown(){
+        page=menuTip=0;ui.focus=returnKey;ui.cancel();ui.items.clear();invalidateMap();
+    }
     int page=0,returnKey=0,labelMode=0;
     S warning,source;
     std::vector<RECT> tags;
@@ -242,8 +247,9 @@ struct App {
     void action(int a,HWND hwnd){
         Command cmd=decode(a);
         if(cmd==Command::none||confirming)return;
-        if(a==47||(page==47&&(a==36||a==39))||((page==36||page==39)&&a==38)){
-            ui.focus=a==38?page:38;
+        menuTip=0;
+        if(a==47||((page==47||page==36||page==39)&&(a==36||a==39))||((page==36||page==39)&&a==38)){
+            ui.focus=a==38?page:a==47?4:a==36?30:5;
             page=a==38?47:a;returnKey=47;
             ui.items.clear();invalidateMap();return;
         }
@@ -259,7 +265,7 @@ struct App {
         if(a==41){warning.clear();status=L"提示已关闭";return;}
         if(a==37){labelMode=(labelMode+1)%3;return;}
         if(a>=42&&a<=46){
-            if(page==23){page=a;ui.focus=38;ui.items.clear();tracking=false;}
+            if(page==23||(page>=42&&page<=46)){page=a;ui.focus=a;ui.items.clear();tracking=false;}
             return;
         }
         if(a==38&&page>=42&&page<=46){
@@ -475,50 +481,46 @@ struct App {
         if(!page&&tip.right)ui.tip(c,tip,hint);
         if(page){
             ui.items.clear();
-            c.fill(gx,75,gw,h-116,bg);
-            int left=gx+(gw-580)/2,top=h/2-294;
             static constexpr const wchar_t* topics[]={L"观察地图",L"模拟时间",L"世界与存档",L"区域与历史",L"键盘快捷键"};
-            S heading=page==40?L"固定分级表  /  米":L"帮助";
             bool worldPage=page==47||page==36||page==39;
-            if(worldPage)heading=page==47?L"世界操作":page==36?L"世界操作   /   新建星球":L"世界操作   /   载入";
-            else if(page>=42)heading+=S(L"   /   ")+topics[page-42];
-            ui.section(c,left,top,580,588,heading);
-            ui.button(c,left+468,top+9,96,32,(worldPage?page!=47:page>=42)?L"返回  Esc":L"关闭  Esc",38);
-            int row=top+74;
+            int anchor=w-(worldPage?91:16)-184;
+            int left=anchor-580,top=60,row=top+54;
+            auto surface=[&](int x,int y,int width,int height){
+                c.fill(x-1,y-1,width+2,height+2,0x345260);
+                c.fill(x,y,width,height,panel);
+            };
             if(worldPage){
-                c.label(left+24,row,S(names[presetId])+L"   ·   种子 "+std::to_wstring(snap->config.seed)+
-                    (dirty||source.empty()?L"   ·   尚未保存":L"   ·   已保存"),17,mint,true);
-                if(!source.empty())c.label(left+24,row+30,source.substr(0,48),14,muted);
-                row+=80;
-                auto option=[&](int command,S title,S note){
-                    ui.button(c,left+24,row,184,48,title,command);
-                    c.label(left+228,row+13,note,14,ink);row+=78;
-                };
-                if(page==47){
-                    option(4,L"保存",L"保存新一代，保留旧档");
-                    option(39,L"载入    ›",L"最新有效存档或指定文件");
-                    option(36,L"新建星球    ›",L"选择星球预设");
-                    c.fill(left+24,row,532,1,line);row+=20;
-                    option(35,L"重置当前星球…",L"按原参数恢复初态，需要确认");
-                }else if(page==39){
-                    option(5,L"载入最新有效存档…",L"在当前预设中查找");
-                    option(20,L"选择存档文件…",L"打开指定的 .obs 文件");
-                }else{
-                    for(int k=0;k<4;++k)option(30+k,S(names[k])+L"…",L"使用此预设创建新世界");
+                surface(anchor,top,184,174);
+                ui.menuRow(c,anchor+4,top+5,176,L"保存",4);
+                ui.menuRow(c,anchor+4,top+43,176,L"载入",39,true,page==39);
+                ui.menuRow(c,anchor+4,top+81,176,L"新建星球",36,true,page==36);
+                c.fill(anchor+12,top+123,160,1,line);
+                ui.menuRow(c,anchor+4,top+128,176,L"重置当前星球…",35);
+                if(page==39){
+                    surface(anchor-202,top+39,200,84);
+                    ui.menuRow(c,anchor-198,top+43,192,L"载入最新有效存档…",5);
+                    ui.menuRow(c,anchor-198,top+81,192,L"选择存档文件…",20);
+                }else if(page==36){
+                    surface(anchor-202,top+77,200,160);
+                    for(int k=0;k<4;++k)ui.menuRow(c,anchor-198,top+81+38*k,192,names[k],30+k);
                 }
-                c.label(left+24,top+540,L"↑ ↓ 选择      Enter 执行      Esc 返回",14,muted);
-            }else if(page==23){
-                static constexpr const wchar_t* summaries[]={
-                    L"旋转、缩放、查看原值和等值线",L"运行、暂停、单步和倍率",
-                    L"新建、保存、载入和重置",L"标记、定位和翻阅记录",L"切换模式、选择图层和移动焦点"};
-                for(int i=0;i<5;++i){
-                    ui.button(c,left+24,row,178,56,S(topics[i])+L"    ›",42+i);
-                    c.label(left+224,row+17,summaries[i],15,ink);
-                    row+=89;
+                if(menuTip&&ui.hot==menuTip){
+                    if(auto b=ui.find(menuTip)){
+                        S note=help(menuTip);
+                        int width=c.measure(note)+22;
+                        int right=b->rect.right;
+                        int y=page==36?top+246:top+184;
+                        ui.tip(c,{right-width,y,right,y+32},note);
+                    }
                 }
-                c.label(left+24,top+542,L"↑ ↓ 选择      Enter 打开      Esc 关闭",14,muted);
-            }else if(page>=42){
-                auto entry=[&](S key,S text){ui.field(c,left+26,row,key,text,154);row+=53;};
+            }else if(page!=40){
+                surface(anchor,top,184,200);
+                for(int i=0;i<5;++i)
+                    ui.menuRow(c,anchor+4,top+5+38*i,176,topics[i],42+i,true,page==42+i);
+                if(page>=42){
+                surface(left,top,578,60+42*(page==42||page==46?8:page==43||page==45?4:6));
+                c.label(left+22,top+15,topics[page-42],16,mint,true);
+                auto entry=[&](S key,S text){ui.field(c,left+22,row,key,text,145);row+=42;};
                 switch(page){
                 case 42:
                     entry(L"旋转与缩放",L"拖动球面旋转，在地图上滚动滚轮缩放。");
@@ -561,7 +563,11 @@ struct App {
                     entry(L"帮助内",L"上下键选择，Enter 打开，Esc 逐级返回。");
                     break;
                 }
+                }
             }else{
+                left=gx+(gw-580)/2;top=h/2-294;row=top+74;
+                ui.section(c,left,top,580,588,L"固定分级表  /  米");
+                ui.button(c,left+468,top+9,96,32,L"关闭  Esc",38);
                 auto b=bands(layer);
                 for(size_t i=0;i<b.size();++i){
                     double end=i+1<b.size()?b[i+1].from:globe.to;
@@ -689,7 +695,17 @@ LRESULT CALLBACK handle(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp)try{
     case WM_TIMER:if(a.confirming||a.world.paused()||!IsWindowEnabled(hwnd))return 0;a.advance(false);break;
     case WM_SIZE:if(GetCapture()==hwnd)ReleaseCapture();a.invalidateMap();a.ui.cancel();a.ui.items.clear();break;
     case WM_LBUTTONDOWN:
-        if(a.page&&!a.ui.hit(p))return 0;
+        if(a.page&&!a.ui.hit(p)){
+            if(a.dropdown()){
+                RECT r{};GetClientRect(hwnd,&r);
+                int other=p.y>=16&&p.y<54?(p.x>=r.right-84&&p.x<r.right-16?23:
+                    p.x>=r.right-195&&p.x<r.right-91?47:0):0;
+                if(other==a.returnKey)other=0;
+                a.closeDropdown();if(other)a.action(other,hwnd);
+                break;
+            }
+            return 0;
+        }
         if(a.confirming)return 0;
         a.tracking=false;a.hint.clear();
         if(a.ui.press(p)){if(a.ui.down)SetCapture(hwnd);break;}
@@ -698,6 +714,17 @@ LRESULT CALLBACK handle(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp)try{
     case WM_MOUSEMOVE:
         if(!a.drag){
             auto key=a.ui.hit(p);
+            if(a.dropdown()){
+                if(key==a.ui.hot)return 0;
+                a.menuTip=0;a.ui.hot=key;
+                if(!a.ui.down&&key){
+                    if(key==36||key==39||(key>=42&&key<=46))a.page=key;
+                    else if(key==4||key==35)a.page=47;
+                    a.ui.focus=key;
+                }
+                TRACKMOUSEEVENT ev{sizeof(ev),TME_HOVER|TME_LEAVE,hwnd,350};
+                TrackMouseEvent(&ev);break;
+            }
             S text=key?a.help(a.ui.find(key)->action):a.inspect(p);
             if(key==a.ui.hot&&text==a.hint)return 0;
             a.ui.hot=key;a.hint=text;a.hover=p;a.tracking=true;
@@ -708,8 +735,12 @@ LRESULT CALLBACK handle(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp)try{
         a.camera.lon-=(p.x-a.last.x)*.005/a.camera.zoom;
         a.camera.lat=std::clamp(a.camera.lat+(p.y-a.last.y)*.005/a.camera.zoom,-1.57,1.57);
         a.last=p;a.moved=true;break;
-    case WM_MOUSELEAVE:a.tracking=false;a.hint.clear();a.ui.hot=0;break;
+    case WM_MOUSEHOVER:
+        if(a.dropdown()&&a.ui.hit(p)==a.ui.hot)a.menuTip=a.ui.hot;
+        break;
+    case WM_MOUSELEAVE:a.menuTip=0;a.tracking=false;a.hint.clear();a.ui.hot=0;break;
     case WM_CANCELMODE:case WM_KILLFOCUS:case WM_CAPTURECHANGED:
+        if(msg!=WM_CAPTURECHANGED&&a.dropdown())a.closeDropdown();
         a.tracking=false;a.ui.cancel();a.drag=false;a.hint.clear();
         if(msg!=WM_CAPTURECHANGED&&GetCapture()==hwnd)ReleaseCapture();
         break;
@@ -730,7 +761,9 @@ LRESULT CALLBACK handle(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp)try{
         if(a.confirming||a.ui.down||a.drag||(lp&(1L<<30)))return 0;
         a.tracking=false;a.hint.clear();a.ui.hot=0;
         if(a.page){
-            if(wp==VK_ESCAPE)a.action(38,hwnd);
+            a.menuTip=0;
+            if(wp==VK_ESCAPE||wp==VK_RIGHT)a.action(38,hwnd);
+            else if(wp==VK_LEFT&&(a.ui.focus==36||a.ui.focus==39||(a.ui.focus>=42&&a.ui.focus<=46)))a.action(a.ui.focus,hwnd);
             else if(wp==VK_RETURN)a.action(a.ui.activate(a.ui.focus),hwnd);
             else if(wp==VK_UP||wp==VK_DOWN||wp==VK_F6)
                 a.ui.traverse(wp==VK_UP||(wp==VK_F6&&GetKeyState(VK_SHIFT)<0)?-1:1);
@@ -895,6 +928,17 @@ int WINAPI WinMain(HINSTANCE inst,HINSTANCE,LPSTR,int show)try{
         state.mode(false);shot(L"home");
         if(state.ui.find(122)||state.ui.find(4)||!state.ui.find(47))return 59;
         state.action(47,win);shot(L"world");
+        auto r=state.ui.find(39)->rect;
+        auto pt=MAKELPARAM(r.left+35,r.top+15);
+        SendMessageW(win,WM_MOUSEMOVE,0,pt);
+        paint(win,dc);
+        if(state.page!=39||state.menuTip||!state.ui.find(20))return 63;
+        SendMessageW(win,WM_MOUSEHOVER,0,pt);
+        shot(L"hover-load");
+        if(state.menuTip!=39)return 64;
+        SendMessageW(win,WM_LBUTTONDOWN,0,0);
+        if(state.page)return 65;
+        state.action(47,win);paint(win,dc);
         for(int branch:{36,39}){
             state.action(branch,win);shot(branch==36?L"create":L"load");
             if(state.page!=branch||!state.ui.find(branch==36?30:20))return 60;

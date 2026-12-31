@@ -99,6 +99,14 @@ struct Controls {
         DestroyMenu(menu);focus=key;
         return choice;
     }
+    void menuRow(Canvas& c,int x,int y,int width,S title,int command,bool branch=false,bool open=false){
+        items.push_back({{x,y,x+width,y+38},command,command,true,title});
+        bool active=hot==command||open||focus==command;
+        c.fill(x,y,width,38,down==command?theme.pressed:active?theme.hover:panel);
+        if(focus==command)c.fill(x,y+6,2,26,mint);
+        if(branch)c.label(x+10,y+6,L"‹",18,muted);
+        c.label(x+30,y+9,title,theme.font,active?mint:ink);
+    }
     void choice(Canvas& c,int x,int y,int w,int h,S title,int id,bool selected){
         button(c,x,y,w,h,title,id,selected);
     }
