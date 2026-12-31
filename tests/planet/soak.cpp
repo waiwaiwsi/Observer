@@ -24,6 +24,47 @@ void capacity(){
 }
 int main(int argc,char** argv)try{
     if(argc==1){capacity();return 0;}
+    if(argc==2&&std::string_view(argv[1])=="--generations"){
+        auto root=fs::temp_directory_path()/("observer-generations-"+std::to_string(Clock::now().time_since_epoch().count()));
+        require(fs::create_directory(root),"test root");
+        std::cout<<"marks,generation,samples,bytes,cumulative_bytes,save_ms,latest_ms\n";
+        for(int marks:{0,1,96}){
+            auto cfg=preset("wet");cfg.n=32;
+            auto dir=root/std::to_string(marks);
+            Session world(cfg);
+            for(int i=0;i<marks;++i)world.mark(i);
+            std::vector<fs::path> paths;
+            uintmax_t total=0;
+            for(int generation=1;generation<=12;++generation){
+                for(int step=0;step<12;++step)world.step();
+                auto start=Clock::now();
+                auto p=world.save(dir);double save=elapsed(start);
+                paths.push_back(p);total+=fs::file_size(p);
+                bool fallback=false;start=Clock::now();auto latest=Session::latest(dir,fallback);
+                double read=elapsed(start);
+                require(!fallback&&latest.engine().state()==world.engine().state()&&latest.engine().ledger()==world.engine().ledger()&&
+                    latest.tracks()==world.tracks(),"latest mismatch");
+                std::cout<<marks<<','<<generation<<','<<world.count()<<','<<fs::file_size(p)<<','<<total<<','<<save<<','<<read<<std::endl;
+            }
+            auto expected=Session::load(paths.at(8));
+            for(size_t i=9;i<12;++i)fs::resize_file(paths[i],10);
+            auto incomplete=dir/"world-000013.obs.0.part";require(fs::create_directory(incomplete),"staging");
+            bool fallback=false;auto recovered=Session::latest(dir,fallback);
+            require(fallback&&expected.engine().state()==recovered.engine().state()&&
+                expected.engine().ledger()==recovered.engine().ledger()&&expected.tracks()==recovered.tracks(),"fallback mismatch");
+            recovered.step();expected.step();
+            require(expected.engine().state()==recovered.engine().state()&&expected.engine().ledger()==recovered.engine().ledger()&&
+                expected.tracks()==recovered.tracks(),"fallback resume");
+            auto next=recovered.save(dir);
+            require(next.filename()=="world-000013.obs"&&fs::exists(incomplete),"generation or staging changed");
+            for(size_t i=9;i<12;++i)require(fs::file_size(paths[i])==10,"damaged file modified");
+            auto loaded=Session::latest(dir,fallback);
+            require(!fallback&&loaded.engine().state()==expected.engine().state(),"post-recovery save");
+            for(auto& p:paths)fs::remove(p);
+            fs::remove(next);fs::remove(incomplete);fs::remove(dir);
+        }
+        fs::remove(root);return 0;
+    }
     if(argc==3&&std::string_view(argv[1])=="--w3-preview"){
         auto old=Session::load(argv[2]);
         require(old.count()==4&&old.tracks().size()==1&&old.engine().state().time==1800,"unexpected fixture");
