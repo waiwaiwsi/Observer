@@ -142,17 +142,34 @@ void convergence(){
     }
 }
 void restore(){
-    for(auto name:{"dry","wet","methane"}){
+    for(auto name:{"dry","wet","methane","ocean"})for(bool custom:{false,true}){
         auto c=preset(name);c.n=8;
+        if(custom){
+            c.seed=712;lock(c,"terrain");edit(c,"relief",1234.5);lock(c,"relief");c=reroll(c,983);
+        }
         Environment a(c,model()),b(c,model());
         a.speed(3);a.tick(600);
         std::stringstream file;a.saveMatter(file);
         b.restoreMatter(file);
+        check(a.state()==b.state()&&a.ledger()==b.ledger(),"exact restore");
+        std::ostringstream saved;b.saveMatter(saved);
+        check(saved.str()==file.str(),"W2 byte round trip");
+        auto wrong=c;wrong.seed++;
+        Environment other(wrong,model());
+        std::istringstream mismatch(file.str());
+        reject([&]{other.restoreMatter(mismatch);});
         a.tick(600);b.tick(600);
         check(a.state()==b.state()&&a.ledger()==b.ledger(),"restart");
         for(RegionId i=0;i<a.state().bed.size();++i)
             check(a.phase(i)==b.phase(i)&&a.column(i)==b.column(i),"cache");
-        for(auto bad:{file.str().substr(0,200),"X"+file.str(),file.str()+"extra"}){
+        auto text=file.str();
+        auto start=text.find('\n',text.find('\n')+1)+1;
+        auto firstEnd=text.find_first_of(" \n",start);
+        for(auto bad:{text.substr(0,200),"X"+text,text+"extra",text.substr(0,text.size()-5),
+                      text.substr(0,firstEnd)+"x"+text.substr(firstEnd),
+                      text.substr(0,start)+"nan"+text.substr(firstEnd),
+                      text.substr(0,start)+"1e9999"+text.substr(firstEnd),
+                      text.substr(0,text.size()-1)+" extra"}){
             Environment d(c,model());auto initial=d.state();
             std::stringstream input(bad);
             reject([&]{d.restoreMatter(input);});

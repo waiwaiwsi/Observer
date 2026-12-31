@@ -40,15 +40,24 @@ void Session::speed(unsigned rate){
     rate_=rate;
 }
 void Session::step(){
-    if(count_+tracks_.size()>maxSamples)throw std::length_error("history full");
+    if(!hasHistorySpace(1))throw std::length_error("history full");
     // Allocate before the physical commit. Never drop a marked sample on overflow.
-    for(auto& [id,v]:tracks_)if(v.size()==v.capacity())v.reserve(2*v.size());
+    // Every future step appends to every track, including late additions.
+    // Do not request more new slots per track than we can still fill.
+    const size_t remaining=tracks_.empty()?0:(maxSamples-count_)/tracks_.size();
+    for(auto& [id,v]:tracks_)if(v.size()==v.capacity())
+        v.reserve(v.size()+std::min(v.size(),remaining));
     std::vector<EdgeFlow> flows;
     sim_.step(dt,tracks_.empty()?nullptr:&flows);
     for(auto& [id,v]:tracks_)v.push_back(sample(id,&flows));
     count_+=tracks_.size();
 }
-void Session::tick(){if(!paused_)for(unsigned i=0;i<rate_;++i)step();}
+void Session::tick(){
+    if(paused_)return;
+    // A capacity rejection must not commit a prefix of a scheduled batch.
+    if(!hasHistorySpace(rate_))throw std::length_error("history full");
+    for(unsigned i=0;i<rate_;++i)step();
+}
 RegionId locate(Vec p,int n){
     auto [x,y,z]=p;
     double r=std::max({std::abs(x),std::abs(y),std::abs(z)});

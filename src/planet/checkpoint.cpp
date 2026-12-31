@@ -1,5 +1,7 @@
 #include "environment.hpp"
 #include <cmath>
+#include <charconv>
+#include <string_view>
 #include <iomanip>
 #include <limits>
 #include <sstream>
@@ -27,11 +29,19 @@ void Environment::saveMatter(std::ostream& out) const{
        <<w.time<<' '<<paused_<<' '<<speed_<<' '<<b.substeps<<' '<<b.incident<<' '<<b.reflected
        <<' '<<b.absorbed<<' '<<b.outgoing<<' '<<b.surfaceToAir<<' '<<b.horizontalGross<<' '
        <<b.energyChange<<' '<<b.residual<<' '<<b.movedMol<<' '<<b.carriedJ<<'\n';
+    // Keep the original W2 decimal precision. The ledger above remains long double.
+    auto write=[&](double x){
+        char buf[64];
+        auto [end,ec]=std::to_chars(buf,buf+sizeof(buf),x,std::chars_format::general,
+                                    std::numeric_limits<long double>::max_digits10);
+        check(ec==std::errc{});
+        out.write(buf,end-buf);
+    };
     for(size_t i=0;i<w.surfaceJ.size();++i){
-        out<<w.surfaceJ[i];
-        if(!w.airJ.empty())out<<' '<<w.airJ[i];
-        if(fluid_)out<<' '<<w.mol[unsigned(fluid_->id)][i];
-        out<<'\n';
+        write(w.surfaceJ[i]);
+        if(!w.airJ.empty()){out.put(' ');write(w.airJ[i]);}
+        if(fluid_){out.put(' ');write(w.mol[unsigned(fluid_->id)][i]);}
+        out.put('\n');
     }
     out<<"END\n";
     check(out.good());
@@ -51,12 +61,35 @@ void Environment::restoreMatter(std::istream& in){
     check(bool(in)&&w.time>=0&&std::isfinite(w.time)&&next.speed_>0&&next.speed_<=10000);
     for(auto x:{b.incident,b.reflected,b.absorbed,b.outgoing,b.surfaceToAir,b.horizontalGross,
                 b.energyChange,b.residual,b.movedMol,b.carriedJ})check(std::isfinite(x));
+    // Consume only the bulk double fields here; do not narrow the ledger.
+    std::string line;
+    std::string_view rest;
+    auto token=[&](){
+        constexpr auto whitespace=" \r\t\v\f";
+        while(true){
+            auto pos=rest.find_first_not_of(whitespace);
+            if(pos!=std::string_view::npos){
+                rest.remove_prefix(pos);
+                auto word=rest.substr(0,rest.find_first_of(whitespace));
+                rest.remove_prefix(word.size());
+                return word;
+            }
+            check(bool(std::getline(in,line)));
+            rest=line;
+        }
+    };
+    auto number=[&](double& d){
+        auto word=token();
+        auto end=word.data()+word.size();
+        auto result=std::from_chars(word.data(),end,d);
+        check(result.ec==std::errc{}&&result.ptr==end&&std::isfinite(d));
+    };
     long double change=0,scale=0;
     for(size_t i=0;i<w.surfaceJ.size();++i){
         auto read=[&](double& value){
             double old=value;
-            in>>value;
-            check(bool(in)&&value>0&&std::isfinite(value));
+            number(value);
+            check(value>0);
             change+=static_cast<long double>(value)-old;
             scale+=old;
         };
@@ -69,7 +102,7 @@ void Environment::restoreMatter(std::istream& in){
         }
         if(fluid_){
             auto& n=w.mol[unsigned(fluid_->id)][i];
-            in>>n;
+            number(n);check(n>=0);
             next.phases_[i]=derivePhase(i,n,w.surfaceJ[i],c);
             w.liquidFraction[i]=n>0?next.phases_[i].liquid/n:0;
         }else{
@@ -78,9 +111,9 @@ void Environment::restoreMatter(std::istream& in){
             next.phases_[i].kelvin=t;
         }
     }
-    std::string end;
-    in>>end;
-    check(end=="END"&&!(in>>end));
+    check(token()=="END"&&rest.find_first_not_of(" \r\t\v\f")==std::string_view::npos);
+    if(!in.eof())in>>std::ws;
+    check(in.eof()&&!in.bad());
     auto initial=world_.totals(),now=w.totals();
     for(size_t i=0;i<now.size();++i)check(std::abs(now[i]-initial[i])<=1e-11*initial[i]);
     check(std::abs(change-b.energyChange)<=1e-11L*scale&&

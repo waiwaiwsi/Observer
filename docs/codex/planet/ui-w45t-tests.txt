@@ -1,0 +1,166 @@
+Test project C:/Users/1vvx/Documents/ChatGPT/观察者/build
+      Start  1: m0.graph
+ 1/57 Test  #1: m0.graph .........................   Passed    0.03 sec
+      Start  2: m0.balance
+ 2/57 Test  #2: m0.balance .......................   Passed    0.18 sec
+      Start  3: m0.drive
+ 3/57 Test  #3: m0.drive .........................   Passed    0.08 sec
+      Start  4: m0.replay
+ 4/57 Test  #4: m0.replay ........................   Passed    0.10 sec
+      Start  5: m0.detector
+ 5/57 Test  #5: m0.detector ......................   Passed    0.01 sec
+      Start  6: m0.history
+ 6/57 Test  #6: m0.history .......................   Passed    0.01 sec
+      Start  7: m0.references
+ 7/57 Test  #7: m0.references ....................   Passed    0.01 sec
+      Start  8: a.geometry
+ 8/57 Test  #8: a.geometry .......................   Passed    0.01 sec
+      Start  9: a.reversibility
+ 9/57 Test  #9: a.reversibility ..................   Passed    0.25 sec
+      Start 10: a.chain
+10/57 Test #10: a.chain ..........................   Passed    0.10 sec
+      Start 11: a.replay
+11/57 Test #11: a.replay .........................   Passed    0.50 sec
+      Start 12: a.diffusion
+12/57 Test #12: a.diffusion ......................   Passed    0.16 sec
+      Start 13: a.inventory
+13/57 Test #13: a.inventory ......................   Passed    0.01 sec
+      Start 14: b.balance
+14/57 Test #14: b.balance ........................   Passed    2.18 sec
+      Start 15: b.contract
+15/57 Test #15: b.contract .......................   Passed    0.04 sec
+      Start 16: w0.mesh
+16/57 Test #16: w0.mesh ..........................   Passed    0.14 sec
+      Start 17: w0.config
+17/57 Test #17: w0.config ........................   Passed    0.02 sec
+      Start 18: w0.seed
+18/57 Test #18: w0.seed ..........................   Passed    0.02 sec
+      Start 19: w0.stock
+19/57 Test #19: w0.stock .........................   Passed    0.06 sec
+      Start 20: w0.cli
+20/57 Test #20: w0.cli ...........................   Passed    0.02 sec
+      Start 21: w0.unsupported
+21/57 Test #21: w0.unsupported ...................   Passed    0.01 sec
+      Start 22: w1.light
+22/57 Test #22: w1.light .........................   Passed    0.03 sec
+      Start 23: w1.ledger
+23/57 Test #23: w1.ledger ........................   Passed    0.03 sec
+      Start 24: w1.transfer
+24/57 Test #24: w1.transfer ......................   Passed    0.05 sec
+      Start 25: w1.control
+25/57 Test #25: w1.control .......................   Passed    0.01 sec
+      Start 26: w1.convergence
+26/57 Test #26: w1.convergence ...................   Passed    0.11 sec
+      Start 27: w1.speed
+27/57 Test #27: w1.speed .........................   Passed    0.01 sec
+      Start 28: w1.single
+28/57 Test #28: w1.single ........................   Passed    0.01 sec
+      Start 29: w1.bad_region
+29/57 Test #29: w1.bad_region ....................   Passed    0.01 sec
+      Start 30: w2.phase
+30/57 Test #30: w2.phase .........................   Passed    0.01 sec
+      Start 31: w2.transport
+31/57 Test #31: w2.transport .....................   Passed    0.01 sec
+      Start 32: w2.cycle
+32/57 Test #32: w2.cycle .........................   Passed    0.01 sec
+      Start 33: w2.restore
+33/57 Test #33: w2.restore .......................   Passed    0.05 sec
+      Start 34: w2.reaction
+34/57 Test #34: w2.reaction ......................   Passed    0.01 sec
+      Start 35: w2.refinement
+35/57 Test #35: w2.refinement ....................   Passed    0.02 sec
+      Start 36: w4.analysis
+36/57 Test #36: w4.analysis ......................   Passed    0.16 sec
+      Start 37: w4.csv
+37/57 Test #37: w4.csv ...........................   Passed    0.26 sec
+      Start 38: w4.regions
+38/57 Test #38: w4.regions .......................   Passed    0.18 sec
+      Start 39: w4.compare
+39/57 Test #39: w4.compare .......................   Passed    0.22 sec
+      Start 40: ui.layout
+40/57 Test #40: ui.layout ........................   Passed    8.24 sec
+      Start 41: ui.picker
+41/57 Test #41: ui.picker ........................   Passed    1.47 sec
+      Start 42: ui.readouts
+42/57 Test #42: ui.readouts ......................   Passed    1.53 sec
+      Start 43: ui.atlas
+43/57 Test #43: ui.atlas .........................   Passed    4.39 sec
+      Start 44: ui.controls
+44/57 Test #44: ui.controls ......................   Passed    2.30 sec
+      Start 45: w3.window
+45/57 Test #45: w3.window ........................   Passed    0.44 sec
+      Start 46: w4.modes
+46/57 Test #46: w4.modes .........................   Passed    0.57 sec
+      Start 47: w4.maps
+47/57 Test #47: w4.maps ..........................   Passed    0.78 sec
+      Start 48: w4.reset
+48/57 Test #48: w4.reset .........................   Passed    0.94 sec
+      Start 49: w4.fields
+49/57 Test #49: w4.fields ........................   Passed    0.01 sec
+      Start 50: w3.view
+50/57 Test #50: w3.view ..........................   Passed    0.06 sec
+      Start 51: w3.archive
+51/57 Test #51: w3.archive .......................   Passed    0.32 sec
+      Start 52: w3.history
+52/57 Test #52: w3.history .......................   Passed    0.01 sec
+      Start 53: w4.capacity
+53/57 Test #53: w4.capacity ......................   Passed    0.34 sec
+      Start 54: w4.generations
+54/57 Test #54: w4.generations ...................   Passed    2.41 sec
+      Start 55: w4.history_export
+55/57 Test #55: w4.history_export ................   Passed    0.22 sec
+      Start 56: w4.interruption
+56/57 Test #56: w4.interruption ..................   Passed    1.33 sec
+      Start 57: w4.initial_world
+57/57 Test #57: w4.initial_world .................   Passed    0.56 sec
+
+100% tests passed out of 57
+
+Total Test time (real) =  31.07 sec
+UpdateCTestConfiguration  from :C:/Users/1vvx/Documents/ChatGPT/观察者/build/DartConfiguration.tcl
+Test project C:/Users/1vvx/Documents/ChatGPT/观察者/build
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 57
+    Start 57: w4.initial_world
+
+57: Test command: D:\ObserverEnv\cmake\bin\cmake.exe "-DPLANET=C:/Users/1vvx/Documents/ChatGPT/观察者/build/src/planet/observer_planet.exe" "-DREADER=C:/Users/1vvx/Documents/ChatGPT/观察者/build/src/planet/observer_test.exe" "-DVIEWER=C:/Users/1vvx/Documents/ChatGPT/观察者/build/src/planet/observer_viewer.exe" "-P" "C:/Users/1vvx/Documents/ChatGPT/观察者/src/planet/../../tests/planet/initial.cmake"
+57: Working Directory: C:/Users/1vvx/Documents/ChatGPT/观察者/build/src/planet
+57: Test timeout computed to be: 10000000
+57: planet: --viewer-world requires a directory and initial configuration options only
+57: schema=1 rules=1 data=1 processes=15 time_s=0 seed=983 terrain_seed=712 N=16 regions=1536 edges=3072
+57: locked=relief terrain 
+57: mass_kg=5.9984498086673802e+24 radius_m=6171922.9157663025 gravity_m_s2=10.510025417891848 density_kg_m3=6091.0047766553162 area_m2=478686137397148.94
+57: star_mass_kg=1.9356621363149256e+30 star_radius_m=669150083.94530272 luminosity_W=3.6596561094301798e+26
+57: axis_m=152608353141.59656 eccentricity=0.056491157852241819 periapsis_m=143987330574.70398 period_s=32955584.202803466 spin_s=85609.297509983953 synchronous=0 tilt_rad=0.34805930945247116 phase_rad=5.4953485090721994 rotation_rad=1.1050727642712843
+57: initial_temperature_K=293.14999999999998 pressure_Pa=100000 relief_m=1234.5 bed_min_m=-650.01497350647821 bed_max_m=714.18663816415904 coverage=0.60628207485993868 initial_level_m=162.76260227204406
+57: SiO2 mol=8.4945988673199948e+19 kg=5.1038098374518723e+18
+57: N2 mol=1.6258181216659027e+20 kg=4.55456688603486e+18
+57: H2O mol=3.9609895991138624e+21 kg=7.1357227628036227e+19
+57: CH4 mol=0 kg=0
+57: atoms_mol_H_C_N_O_Si 7.9219791982277249e+21 0 3.2516362433318053e+20 4.1308815764602623e+21 8.4945988673199948e+19
+57: viewer_world="initial-f5764327022a05b764a7b7a2\\world-000001.obs" paused=1 dt_s=600
+1/1 Test #57: w4.initial_world .................   Passed    0.58 sec
+
+The following tests passed:
+	w4.initial_world
+
+100% tests passed out of 1
+
+Total Test time (real) =   0.59 sec
+schema=1 rules=1 data=1 processes=15 time_s=0 seed=983 terrain_seed=712 N=64 regions=24576 edges=49152
+locked=relief terrain 
+mass_kg=5.9984498086673802e+24 radius_m=6171922.9157663025 gravity_m_s2=10.510025417891848 density_kg_m3=6091.0047766553162 area_m2=478686137397148.94
+star_mass_kg=1.9356621363149256e+30 star_radius_m=669150083.94530272 luminosity_W=3.6596561094301798e+26
+axis_m=152608353141.59656 eccentricity=0.056491157852241819 periapsis_m=143987330574.70398 period_s=32955584.202803466 spin_s=85609.297509983953 synchronous=0 tilt_rad=0.34805930945247116 phase_rad=5.4953485090721994 rotation_rad=1.1050727642712843
+initial_temperature_K=293.14999999999998 pressure_Pa=100000 relief_m=1234.5 bed_min_m=-684.73429999461041 bed_max_m=753.4540938537117 coverage=0.60763101819879695 initial_level_m=162.30148654562063
+SiO2 mol=8.4945988673199948e+19 kg=5.1038098374518723e+18
+N2 mol=1.625818121665903e+20 kg=4.5545668860348605e+18
+H2O mol=3.9609895991138624e+21 kg=7.1357227628036227e+19
+CH4 mol=0 kg=0
+atoms_mol_H_C_N_O_Si 7.9219791982277249e+21 0 3.251636243331806e+20 4.1308815764602623e+21 8.4945988673199948e+19
+viewer_world="build/demo5t\\world-000001.obs" paused=1 dt_s=600

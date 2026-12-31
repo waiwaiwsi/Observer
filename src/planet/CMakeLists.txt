@@ -7,7 +7,7 @@ endif()
 add_executable(planet_test ../../tests/planet/world.cpp)
 target_link_libraries(planet_test PRIVATE planet_core)
 add_executable(observer_planet main.cpp)
-target_link_libraries(observer_planet PRIVATE planet_core)
+target_link_libraries(observer_planet PRIVATE observation)
 if(MINGW)
   # Run the headless generator without adding the LLVM bin directory to PATH.
   target_link_options(observer_planet PRIVATE -static)
@@ -115,3 +115,26 @@ add_test(NAME w4.capacity COMMAND observer_soak)
 set_tests_properties(w4.capacity PROPERTIES TIMEOUT 30)
 add_test(NAME w4.generations COMMAND observer_soak --generations)
 set_tests_properties(w4.generations PROPERTIES TIMEOUT 90)
+if(WIN32)
+  add_test(NAME w4.history_export COMMAND observer_viewer --history-export)
+  file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/history_export")
+  set_tests_properties(w4.history_export PROPERTIES TIMEOUT 30 WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/history_export")
+endif()
+
+# Exercise abrupt exit in a disposable test process, never in the viewer.
+add_executable(archive_interruption ../../tests/planet/interruption.cpp)
+target_link_libraries(archive_interruption PRIVATE observation)
+if(MINGW)
+  target_link_options(archive_interruption PRIVATE -static)
+endif()
+add_test(NAME w4.interruption COMMAND ${CMAKE_COMMAND}
+  -DTEST_PROGRAM=$<TARGET_FILE:archive_interruption>
+  -P ${CMAKE_CURRENT_SOURCE_DIR}/../../tests/planet/interruption.cmake)
+set_tests_properties(w4.interruption PROPERTIES TIMEOUT 45)
+
+if(WIN32)
+  set(initial_viewer "-DVIEWER=$<TARGET_FILE:observer_viewer>")
+endif()
+add_test(NAME w4.initial_world COMMAND ${CMAKE_COMMAND}
+    -DPLANET=$<TARGET_FILE:observer_planet> -DREADER=$<TARGET_FILE:observer_test> ${initial_viewer}
+    -P ${CMAKE_CURRENT_SOURCE_DIR}/../../tests/planet/initial.cmake)

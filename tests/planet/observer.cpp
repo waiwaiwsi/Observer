@@ -1,5 +1,7 @@
 #include "globe.hpp"
 #include <chrono>
+#include <future>
+#include <latch>
 #include <cmath>
 #include <fstream>
 #include <iostream>
@@ -47,9 +49,47 @@ void history(){
     check(in>0&&std::abs(in-out)<1e-12*in,"global flow");
     std::cout<<"marked="<<s.tracks().size()<<" in="<<in<<" out="<<out<<" mol\n";
 }
+void writers(const fs::path& root,bool lastSlot){
+    check(fs::create_directory(root),"writer dir");
+    Config cfg=preset("wet");cfg.n=32;
+    Session older(cfg);older.mark(7);older.step();
+    auto newer=older;newer.step();
+    auto original=older.save(root);
+    if(lastSlot){
+        fs::rename(original,root/"world-999998.obs");
+        original=root/"world-999998.obs";
+    }
+    auto stale=root/(lastSlot?"world-999999.obs.0.part":"world-000002.obs.0.part");
+    check(fs::create_directory(stale),"stale dir");
+    std::ofstream(stale/"payload")<<"untouched";
+    std::latch ready(2);
+    auto save=[&](const Session& s){
+        ready.arrive_and_wait();
+        try{return s.save(root);}
+        catch(const std::length_error&){return fs::path{};}
+    };
+    auto worker=std::async(std::launch::async,save,std::cref(older));
+    auto b=save(newer);auto a=worker.get();
+    check(a!=b&&(lastSlot?(a.empty()!=b.empty()):(!a.empty()&&!b.empty())),"writer result");
+    auto matches=[](const fs::path& file,const Session& expected){
+        auto loaded=Session::load(file);
+        return loaded.engine().state()==expected.engine().state()&&loaded.engine().ledger()==expected.engine().ledger()&&
+               loaded.tracks()==expected.tracks();
+    };
+    check(matches(original,older),"old generation changed");
+    if(!a.empty())check(matches(a,older),"first writer");
+    if(!b.empty())check(matches(b,newer),"second writer");
+    std::string value;std::ifstream(stale/"payload")>>value;
+    check(value=="untouched","stale payload changed");
+    for(auto& entry:fs::directory_iterator(root))
+        check(entry.path()==original||entry.path()==a||entry.path()==b||entry.path()==stale,"staging leak");
+    std::cout<<"concurrent publication last_slot="<<lastSlot<<" exact restore, original and stale preserved\n";
+}
 void archive(){
     auto dir=fs::temp_directory_path()/("observer-"+std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
     check(fs::create_directory(dir),"temp dir");
+    writers(dir/"race",false);
+    writers(dir/"last",true);
     for(auto name:{"dry","wet","methane","ocean"}){
         auto c=preset(name);c.n=8;lock(c,"terrain");lock(c,"mass");c.seed+=20;
         c.gravity=derive(c).gravity;
@@ -74,7 +114,21 @@ void archive(){
     }
     fs::remove_all(dir);
 }
+void initial(const fs::path& slot){
+    // Only consume the CLI-generated test fixture in the CTest working directory.
+    auto c=preset("wet");c.n=16;c.seed=712;lock(c,"terrain");edit(c,"relief",1234.5);
+    lock(c,"relief");c=reroll(c,983);
+    Session expected(c);
+    bool fallback=false;
+    auto loaded=Session::latest(slot,fallback);
+    check(!fallback&&loaded.paused()&&loaded.rate()==1&&!loaded.count()&&loaded.engine().state()==expected.engine().state(),
+          "CLI custom initial state");
+    for(int i=0;i<12;++i){loaded.step();expected.step();}
+    check(loaded.engine().state()==expected.engine().state()&&loaded.engine().ledger()==expected.engine().ledger(),
+          "CLI custom continuation");
+}
 int main(int argc,char** argv)try{
+    if(argc==3&&std::string_view(argv[1])=="initial"){initial(argv[2]);return 0;}
     check(argc==2,"case");std::string n=argv[1];
     if(n=="view")view();else if(n=="archive")archive();else if(n=="history")history();else check(false,"case");
 }catch(const std::exception& e){std::cerr<<e.what()<<"\n";return 1;}

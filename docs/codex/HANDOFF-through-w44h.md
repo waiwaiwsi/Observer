@@ -1,0 +1,30 @@
+# Observer 交接｜W4-4h 连续 CSV 导出
+
+- 用户临时授权持续自主开发，直到用户回来叫停或额度耗尽。每个阶段提交代码、测试原始输出和报告后直接推进。GPT、dot 作为参考，不等待签收。遇阻记录后转向独立任务。仅维护 Codex 文件。原始存档勿动。
+- 工作区 C:\Users\1vvx\Documents\ChatGPT\观察者，目标 D:\观察者项目，工具链 D:\ObserverEnv。无本地 Git，查 waiwaiwsi/Observer 开发分支 codex/observer-implementation-plan 和 main，先核对 blob。GitHub 同一提交交付报告与源码。构建用 LLVM、CMake、Ninja，隔离测试。
+- C 基线 b6d54b9，双方有条件通过。用户最新约定优先，顶栏世界操作和帮助展开，取消重复入口和图层提示，其他提示一秒，氮气柱压仅进阶。D1 [读数与性能报告](planet/ui-d1.md)，运行 build-ui-d1\src\planet\observer_viewer.exe。
+- D2 [文件事务](planet/ui-d2.md) 47/47，运行 build-ui-d2\src\planet\observer_viewer.exe。D3 [缩放与命中](planet/ui-d3.md) 48/48，build-ui-d3\src\planet\observer_viewer.exe。真实跨屏、读屏、物理鼠标、长期性能仍待查，D 未终验。W4-4 只读研究工具（区域表、比较、历史和 CSV），W4-5 长稳、容量、恢复。主线无生命星球，保留物理、历史、存档语义及未解决项。每轮原位更新。
+- [W4-4a](planet/ui-w44a.md)，49/49，运行 build-ui-w44a\src\planet\observer_viewer.exe。进阶左栏比较最多 4 区，切模式保留，换世界清空。继续区域表、筛选排序、定位、导出和历史。临时授权仍有效。
+- [W4-4b](planet/ui-w44b.md) build-ui-w44b\src\planet\observer_viewer.exe，50/50。固定快照区域表、筛选、排序、定位已接入。继续精确 CSV 和历史分析。
+- [W4-4c](planet/ui-w44c.md) build-ui-w44c\src\planet\observer_viewer.exe，51/51。区域表导出当前筛选所有行，原单位含 Pa。继续历史图、收支和长期验证。临时自主开发仍在执行。
+- [W4-4d](planet/ui-w44d.md) build-ui-w44d\src\planet\observer_viewer.exe，52/52，进阶右栏历史分析、账本。下一步核对原定硬指标并推进 W4-5，历史导出、UI 性能和交互缺口继续补。临时授权有效。
+- [W4-5a](planet/ui-w45a.md)，build-ui-w45a\src\planet\observer_viewer.exe，53/53，另有 observer_soak.exe --week 22 次日末检查。继续 W4-5b 交错性能、历史上限与存档兼容/异常恢复，补历史导出与数据复核；D 未终验。临时授权有效，续接任务 1d325c48-bbef-48ce-9a0e-d7e380b00d6b，用户叫停或额度耗尽即停用。
+- [W4-5b](planet/ui-w45b.md)，build-ui-w45b\src\planet\observer_viewer.exe，53/53。W3 独立旧程序测试档 w3-original.obs 位于 C 工作区。下一轮优先 W4-5c 多代目录增长与损坏回退、交错性能复测，补历史导出和统计独立复算，追踪 D 缺口；按用户最新授权持续执行，核对审查，避免并行重复。
+- [W4-5c](planet/ui-w45c.md)，build-ui-w45c\src\planet\observer_viewer.exe（程序同 5b，新增测试），54/54。接下来历史 CSV、统计独立复算、交错性能和已记录 D 缺口。用户尚未叫停，持续推进。每阶段核对 GitHub 主分支和开发分支更新。
+- [W4-4e](planet/ui-w44e.md) 最新 build-ui-w44e\src\planet\observer_viewer.exe。历史分析可导出可见时段，55/55。下一项 W4-5d 交错复测，继续跟踪 UI、历史指标和归档延迟。本阶段只在本地，自动审批拒绝创建 GitHub 树，须等用户明确授权目标和内容后才可上传，勿绕过。继续本地开发、测试和提交。
+- W4-4e 本地变更集 local-checkpoints 9e9b1ad。W4-5d [交错实测](planet/ui-w45d.md) 已完成，沿用 W4-4e 程序。下一项优化长标记保存阻塞前先验证现有历史容量/保存错误路径、CPU 和数据精度；保护用户文件。GitHub 写入仍被自动审批阻止，继续本地提交。
+- [W4-4f](planet/ui-w44f.md) build-ui-w44f\src\planet\observer_viewer.exe，55/55。已读 dot 对 bc18f40 的增量审查，区域表与比较、CSV 将无液按零深度处理。后续 W4-5e 多倍率容量边界、D 高级面板布局。仅本地提交，GitHub 写入限制仍在。
+- W4-4f 本地 a1abbec。[W4-5e](planet/ui-w45e.md) build-ui-w45e\src\planet\observer_viewer.exe，55/55。容量不足拒绝整批调度并暂停，可降速或单步用尽余量。下一项 D4 高级面板的最小窗口与 DPI 测试。GitHub 上传仍待用户明确授权，继续本地开发。
+- W4-5e 本地 1ba577e。[D4](planet/ui-d4.md) 最新入口 build-ui-d4\src\planet\observer_viewer.exe，55/55，200 组页面几何与命中。下一项 W4-5f 测 N32/64 大表导出和高历史量存取的时间、CPU、文件大小与失败保护，依据数据安排优化。继续本地阶段提交，GitHub 开发分支仍为 bc18f40，未经明确授权不重试上传。工作区 local-checkpoints 仅保存修改文件的离线版本，无远程。
+- D4 本地 7cd5e88。[W4-5f](planet/ui-w45f.md) build-ui-w45f\src\planet\observer_viewer.exe，55/55，--io-profile 隔离实测 245760 样本同步保存 5.14–5.27 秒。下一项优先优化历史编码及峰值内存，保留发布前完整校验与 W3 兼容。仅本地提交，GitHub 仍待明确授权。
+- W4-5f 本地 b07b7fd。[W4-5g](planet/ui-w45g.md) build-ui-w45g\src\planet\observer_viewer.exe，55/55，近满历史保存 1.66–1.68 秒，四预设档逐字节相同，旧档续跑通过。下一项减少加载大文本副本，保留校验和长度上限及异常路径。仅本地，GitHub 上传未获允许。
+- W4-5g 本地 015bd1c。[W4-5h](planet/ui-w45h.md) 最新 build-ui-w45h\src\planet\observer_viewer.exe，55/55，专项峰值工作集降至 162279424 B；同步保存仍需 1.54–1.68 秒。后续优先存档异常路径，区分内容损坏和暂时无法读取，防止无意回退；之后复测海洋与长程内存。GitHub 写入仍被自动审批阻止，继续本地开发与离线提交，勿重试上传。
+- W4-5h 本地 aa6fb4c。[W4-5i](planet/ui-w45i.md) build-ui-w45i\src\planet\observer_viewer.exe，55/55，文件独占时保留现场，校验不符仍可回退。下一项补全海洋模拟周及延长连续测试，GitHub 仍不可写，保持离线提交。
+- W4-5i 本地 5a333c0。[W4-5j](planet/ui-w45j.md) build-ui-w45j\src\planet\observer_viewer.exe 与 observer_soak.exe --extended，55/55，N64 四预设至少一周，海洋 30 模拟日，51 个日末精确恢复与续步。下一项比较无标记与有标记内存趋势，分离历史增长，继续核对 D 交互、W4-5 性能及交付边界。仅本地提交，未获明确授权不可重试 GitHub 上传。
+- W4-5j 本地 7411078。[W4-5k](planet/ui-w45k.md) build-ui-w45k\src\planet\observer_soak.exe --memory 0/3/48，55/55。N64 海洋 30 日，48 区标记第 29 日预留历史槽位超全局上限，下一项限制新增预留、复测内存及精度。仅本地，未经明确授权不重试上传。
+- W4-5k 本地 d4309c1。[W4-5l](planet/ui-w45l.md) 最新 build-ui-w45l\src\planet\observer_viewer.exe，55/55。48 区海洋第 30 日历史向量容量减少 36%，分批标记旧新档逐字节一致。下一步复核键盘焦点、滚轮与悬停取消路径，再补 W4-5 同步运行时延和多预设性能。GitHub 上传仍受阻，继续本地阶段提交，不绕过自动审批。
+- W4-5l 本地 779b8fb。[D5](planet/ui-d5.md) build-ui-d5\src\planet\observer_viewer.exe，55/55。表内滚轮翻页，补快捷键帮助、旧控件失效与悬停取消复测。下一项四预设同步数无头与 GUI 性能对照。GitHub 上传仍受阻，继续本地阶段提交。
+- D5 本地 66fdb3a。[W4-5m](planet/ui-w45m.md) 最新 build-ui-w45m\src\planet\observer_viewer.exe，55/55，--paired-profile 四预设 N32/64 交错对照通过。后续核对计划书、审查与未完成指标，补研究工具帮助与历史可追溯性、真实墙钟稳定性。GitHub 上传仍待明确授权，仅本地提交。
+- W4-5m 本地 7831ced。[W4-4g](planet/ui-w44g.md) build-ui-w44g\src\planet\observer_viewer.exe，55/55。历史 CSV 追加八列局部四边流量，复核时间缺口、固定与跟随。下一项修正帮助背景高度和研究说明。GitHub 未获明确授权，仍仅本地提交。
+- W4-4g 本地 307468d。[D6](planet/ui-d6.md) 最新 build-ui-d6\src\planet\observer_viewer.exe，55/55，帮助按内容定高，新增进阶研究与导出。下一项持续墙钟交互监测、CSV 同毫秒连续导出和文档核对。GitHub 写入仍受阻，仅本地提交，不重试上传。
+- D6 本地 e87105a。[W4-4h](planet/ui-w44h.md) 最新 build-ui-w44h\src\planet\observer_viewer.exe，55/55，同名导出保留原文件及其他暂存目录。下一项长时墙钟交互监测，复核 GitHub 最新计划及交付范围，区分实机未验项。仅本地提交，未经用户明确授权不重试上传。

@@ -1,0 +1,115 @@
+Test project C:/Users/1vvx/Documents/ChatGPT/观察者/build
+      Start  1: m0.graph
+ 1/55 Test  #1: m0.graph .........................   Passed    0.02 sec
+      Start  2: m0.balance
+ 2/55 Test  #2: m0.balance .......................   Passed    0.17 sec
+      Start  3: m0.drive
+ 3/55 Test  #3: m0.drive .........................   Passed    0.08 sec
+      Start  4: m0.replay
+ 4/55 Test  #4: m0.replay ........................   Passed    0.09 sec
+      Start  5: m0.detector
+ 5/55 Test  #5: m0.detector ......................   Passed    0.01 sec
+      Start  6: m0.history
+ 6/55 Test  #6: m0.history .......................   Passed    0.01 sec
+      Start  7: m0.references
+ 7/55 Test  #7: m0.references ....................   Passed    0.01 sec
+      Start  8: a.geometry
+ 8/55 Test  #8: a.geometry .......................   Passed    0.01 sec
+      Start  9: a.reversibility
+ 9/55 Test  #9: a.reversibility ..................   Passed    0.28 sec
+      Start 10: a.chain
+10/55 Test #10: a.chain ..........................   Passed    0.10 sec
+      Start 11: a.replay
+11/55 Test #11: a.replay .........................   Passed    0.47 sec
+      Start 12: a.diffusion
+12/55 Test #12: a.diffusion ......................   Passed    0.17 sec
+      Start 13: a.inventory
+13/55 Test #13: a.inventory ......................   Passed    0.01 sec
+      Start 14: b.balance
+14/55 Test #14: b.balance ........................   Passed    2.21 sec
+      Start 15: b.contract
+15/55 Test #15: b.contract .......................   Passed    0.04 sec
+      Start 16: w0.mesh
+16/55 Test #16: w0.mesh ..........................   Passed    0.14 sec
+      Start 17: w0.config
+17/55 Test #17: w0.config ........................   Passed    0.01 sec
+      Start 18: w0.seed
+18/55 Test #18: w0.seed ..........................   Passed    0.02 sec
+      Start 19: w0.stock
+19/55 Test #19: w0.stock .........................   Passed    0.08 sec
+      Start 20: w0.cli
+20/55 Test #20: w0.cli ...........................   Passed    0.01 sec
+      Start 21: w0.unsupported
+21/55 Test #21: w0.unsupported ...................   Passed    0.01 sec
+      Start 22: w1.light
+22/55 Test #22: w1.light .........................   Passed    0.03 sec
+      Start 23: w1.ledger
+23/55 Test #23: w1.ledger ........................   Passed    0.02 sec
+      Start 24: w1.transfer
+24/55 Test #24: w1.transfer ......................   Passed    0.04 sec
+      Start 25: w1.control
+25/55 Test #25: w1.control .......................   Passed    0.01 sec
+      Start 26: w1.convergence
+26/55 Test #26: w1.convergence ...................   Passed    0.11 sec
+      Start 27: w1.speed
+27/55 Test #27: w1.speed .........................   Passed    0.01 sec
+      Start 28: w1.single
+28/55 Test #28: w1.single ........................   Passed    0.02 sec
+      Start 29: w1.bad_region
+29/55 Test #29: w1.bad_region ....................   Passed    0.01 sec
+      Start 30: w2.phase
+30/55 Test #30: w2.phase .........................   Passed    0.01 sec
+      Start 31: w2.transport
+31/55 Test #31: w2.transport .....................   Passed    0.01 sec
+      Start 32: w2.cycle
+32/55 Test #32: w2.cycle .........................   Passed    0.01 sec
+      Start 33: w2.restore
+33/55 Test #33: w2.restore .......................   Passed    0.03 sec
+      Start 34: w2.reaction
+34/55 Test #34: w2.reaction ......................   Passed    0.01 sec
+      Start 35: w2.refinement
+35/55 Test #35: w2.refinement ....................   Passed    0.03 sec
+      Start 36: w4.analysis
+36/55 Test #36: w4.analysis ......................   Passed    0.17 sec
+      Start 37: w4.csv
+37/55 Test #37: w4.csv ...........................   Passed    0.25 sec
+      Start 38: w4.regions
+38/55 Test #38: w4.regions .......................   Passed    0.11 sec
+      Start 39: w4.compare
+39/55 Test #39: w4.compare .......................   Passed    0.23 sec
+      Start 40: ui.layout
+40/55 Test #40: ui.layout ........................   Passed    0.69 sec
+      Start 41: ui.picker
+41/55 Test #41: ui.picker ........................   Passed    1.49 sec
+      Start 42: ui.readouts
+42/55 Test #42: ui.readouts ......................   Passed    1.57 sec
+      Start 43: ui.atlas
+43/55 Test #43: ui.atlas .........................   Passed    4.17 sec
+      Start 44: ui.controls
+44/55 Test #44: ui.controls ......................   Passed    2.73 sec
+      Start 45: w3.window
+45/55 Test #45: w3.window ........................   Passed    0.60 sec
+      Start 46: w4.modes
+46/55 Test #46: w4.modes .........................   Passed    0.53 sec
+      Start 47: w4.maps
+47/55 Test #47: w4.maps ..........................   Passed    0.75 sec
+      Start 48: w4.reset
+48/55 Test #48: w4.reset .........................   Passed    0.95 sec
+      Start 49: w4.fields
+49/55 Test #49: w4.fields ........................   Passed    0.01 sec
+      Start 50: w3.view
+50/55 Test #50: w3.view ..........................   Passed    0.06 sec
+      Start 51: w3.archive
+51/55 Test #51: w3.archive .......................   Passed    0.11 sec
+      Start 52: w3.history
+52/55 Test #52: w3.history .......................   Passed    0.01 sec
+      Start 53: w4.capacity
+53/55 Test #53: w4.capacity ......................   Passed    0.16 sec
+      Start 54: w4.generations
+54/55 Test #54: w4.generations ...................   Passed    7.39 sec
+      Start 55: w4.history_export
+55/55 Test #55: w4.history_export ................   Passed    0.21 sec
+
+100% tests passed out of 55
+
+Total Test time (real) =  26.51 sec

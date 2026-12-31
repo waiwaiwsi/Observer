@@ -2,6 +2,7 @@
 #include <windows.h>
 #include <windowsx.h>
 #include <chrono>
+#include <charconv>
 #define PSAPI_VERSION 2
 #include <psapi.h>
 #include <commdlg.h>
@@ -92,7 +93,7 @@ struct App {
         if(research==advanced)return;
         if(research)ordinaryLayer=layer;
         else layer=ordinaryLayer;
-        advanced=research;invalidateMap();
+        advanced=research;ui.items.clear();invalidateMap();
     }
     RegionId id=locate(camera.project(0,0,1),64);
     int presetId=0,gx=0,gy=0;
@@ -101,27 +102,45 @@ struct App {
     POINT last{};
     Controls ui;
     int menuTip=0;
-    bool dropdown()const{return page&&page!=40&&page!=50&&page!=57&&page!=58;}
+    static constexpr int researchHelp=int(Command::researchHelp);
+    static bool helpTopic(int key){return (key>=42&&key<=46)||key==researchHelp;}
+    static constexpr int parameters=int(Command::initialParameters);
+    bool dropdown()const{return page&&page!=parameters&&page!=40&&page!=50&&page!=57&&page!=58;}
     void closeDropdown(){
         page=menuTip=0;ui.focus=returnKey;ui.cancel();ui.items.clear();invalidateMap();
     }
     int page=0,returnKey=0,labelMode=0;
     S warning,source;
     std::vector<RECT> tags;
+    // A dry cell has a measured depth of zero. An absent atmosphere has no pressure reading.
+    static std::optional<double> analysisValue(display::Datum datum){
+        using display::Status;
+        if(datum.status==Status::valid||datum.status==Status::noLiquid)return datum.raw;
+        return {};
+    }
     struct RegionTable {
         struct Row {RegionId id;std::optional<double> value;};
         std::shared_ptr<const Snapshot> frame;
         std::vector<Row> rows;
-        int sort=0,filter=0;
+        int sort=0,filter=0,wheel=0;
+        static RECT bounds(int w,int h){
+            int x=(w-780)/2,y=(h-606)/2;
+            return {x,y,x+780,y+606};
+        }
+        void scroll(int pages){
+            if(rows.empty())return;
+            auto last=int((rows.size()-1)/10);
+            start=10*std::clamp(int(start/10)+pages,0,last);
+        }
         size_t start=0;
         void rebuild(display::Field field,const std::vector<RegionId>& selected){
-            rows.clear();start=0;
+            rows.clear();start=0;wheel=0;
             for(RegionId i=0;i<frame->cells.size();++i){
                 auto datum=display::query(*frame,i,field);
-                bool valid=datum.status==display::Status::valid&&datum.raw.has_value();
-                if(filter==1&&!valid)continue;
+                auto value=analysisValue(datum);
+                if(filter==1&&!value)continue;
                 if(filter==2&&std::find(selected.begin(),selected.end(),i)==selected.end())continue;
-                rows.push_back({i,valid?datum.raw:std::nullopt});
+                rows.push_back({i,value});
             }
             if(sort)std::sort(rows.begin(),rows.end(),[this](const Row& a,const Row& b){
                 if(bool(a.value)!=bool(b.value))return bool(a.value);
@@ -131,6 +150,33 @@ struct App {
         }
     } table;
     S exportNotice;
+    template<class Write> static fs::path publishCSV(const fs::path& dir,S prefix,Write write){
+        auto stem=prefix+std::to_wstring(GetCurrentProcessId())+L"-"+std::to_wstring(GetTickCount64());
+        return publishNamedCSV(dir,stem,write);
+    }
+    template<class Write> static fs::path publishNamedCSV(const fs::path& dir,const S& stem,Write write){
+        fs::create_directories(dir);
+        fs::path temp,dest;
+        // The Windows uptime clock can return the same tick for multiple exports.
+        for(unsigned i=0;;++i){
+            if(i==1024)throw std::runtime_error("no free export name");
+            auto name=i?stem+L"-"+std::to_wstring(i):stem;
+            dest=dir/(name+L".csv");
+            temp=dir/(name+L".part");
+            if(!fs::exists(dest)&&fs::create_directory(temp))break;
+        }
+        auto staged=temp/"data";
+        try{
+            std::ofstream f;f.exceptions(std::ios::badbit|std::ios::failbit);
+            f.imbue(std::locale::classic());f.open(staged,std::ios::binary);
+            write(f);
+            f.close();
+            if(!MoveFileW(staged.c_str(),dest.c_str()))throw std::runtime_error("publish");
+        }catch(...){
+            std::error_code ec;fs::remove(staged,ec);fs::remove(temp,ec);throw;
+        }
+        std::error_code ec;fs::remove(temp,ec);return dest;
+    }
     fs::path exportTable(const fs::path& dir)const{
         using namespace display;
         if(!table.frame||table.rows.empty())throw std::runtime_error("empty table");
@@ -139,15 +185,7 @@ struct App {
         static constexpr const char* states[]={"valid","no_air","no_liquid","not_applicable","unsupported","unrecorded","invalid"};
         static constexpr const char* sorts[]={"id","ascending","descending"};
         static constexpr const char* filters[]={"all","valid","comparison"};
-        fs::create_directories(dir);
-        auto stem=L"regions-"+std::to_wstring(GetCurrentProcessId())+L"-"+std::to_wstring(GetTickCount64());
-        auto temp=dir/(stem+L".part");
-        auto dest=dir/(stem+L".csv");
-        if(!fs::create_directory(temp))throw std::runtime_error("busy");
-        auto staged=temp/"data";
-        try{
-            std::ofstream f;f.exceptions(std::ios::badbit|std::ios::failbit);
-            f.imbue(std::locale::classic());f.open(staged,std::ios::binary);
+        return publishCSV(dir,L"regions-",[&](std::ostream& f){
             f<<"\xEF\xBB\xBF"<<"schema,rules,data,world_seed,terrain_seed,n,seconds,filter,sort,region_id,lat_deg,lon_deg,area_m2,field,unit,status,value,reference_id,delta\r\n";
             f<<std::setprecision(std::numeric_limits<double>::max_digits10);
             for(auto& row:table.rows){
@@ -158,22 +196,71 @@ struct App {
                  <<','<<frame.seconds<<','<<filters[table.filter]<<','<<sorts[table.sort]<<','<<row.id
                  <<','<<asin(std::clamp(n.z,-1.,1.))*180/3.141592653589793<<','<<atan2(n.y,n.x)*180/3.141592653589793
                  <<','<<cell.areaM2<<','<<desc.source<<','<<desc.unit<<','<<states[int(d.status)]<<',';
-                if(d.status==Status::valid||d.status==Status::noLiquid)f<<*d.raw;
+                if(row.value)f<<*row.value;
                 f<<',';
                 if(!compare.empty())f<<compare.front();
                 f<<',';
                 if(!compare.empty()&&row.value){
                     auto ref=query(frame,compare.front(),field);
-                    if(ref.status==Status::valid&&ref.raw)f<<*row.value-*ref.raw;
+                    if(auto base=analysisValue(ref))f<<*row.value-*base;
                 }
                 f<<"\r\n";
             }
-            f.close();
-            if(!MoveFileW(staged.c_str(),dest.c_str()))throw std::runtime_error("publish");
-        }catch(...){
-            std::error_code ec;fs::remove(staged,ec);fs::remove(temp,ec);throw;
+        });
+    }
+    struct HistoryStats {
+        size_t first,last;
+        double low,high,total,incoming,outgoing;
+        bool gap=false;
+    };
+    static HistoryStats summarize(const std::vector<Sample>& track,size_t last){
+        size_t first=last>144?last-144:0;
+        auto initial=track.at(first).surfaceK;
+        HistoryStats s{first,last,initial,initial,0,0,0};
+        for(size_t i=first;i<=last;++i){
+            auto& point=track[i];
+            s.total+=point.surfaceK;
+            s.low=std::min(s.low,point.surfaceK);s.high=std::max(s.high,point.surfaceK);
+            if(i>first){
+                if(point.seconds-track[i-1].seconds!=Session::dt){s.gap=true;continue;}
+                for(double f:point.incoming)s.incoming+=f;
+                for(double f:point.outgoing)s.outgoing+=f;
+            }
         }
-        std::error_code ec;fs::remove(temp,ec);return dest;
+        return s;
+    }
+    std::optional<size_t> chartEnd;
+    fs::path exportHistory(const fs::path& dir)const{
+        if(page!=57||!chartEnd)throw std::runtime_error("no visible chart");
+        auto& track=world.tracks().at(id);
+        return publishCSV(dir,L"history-",[&](std::ostream& f){
+            writeHistory(f,track,*chartEnd);
+        });
+    }
+    void writeHistory(std::ostream& f,const std::vector<Sample>& track,size_t end)const{
+        auto window=summarize(track,end);
+        auto& cfg=snap->config;
+        f<<"\xEF\xBB\xBF"<<"schema,rules,data,world_seed,terrain_seed,n,region_id,seconds,surface_K,SiO2_mol,N2_mol,H2O_mol,CH4_mol,interval_s,in_mol,out_mol,net_mol,rate_K_per_hour,status,in_bottom_mol,in_right_mol,in_top_mol,in_left_mol,out_bottom_mol,out_right_mol,out_top_mol,out_left_mol\r\n";
+        f<<std::setprecision(std::numeric_limits<double>::max_digits10);
+        for(size_t i=window.first;i<=window.last;++i){
+            auto& p=track[i];
+            f<<cfg.schema<<','<<cfg.rules<<','<<cfg.data<<','<<cfg.seed<<','<<cfg.terrainSeed()<<','<<cfg.n
+             <<','<<id<<','<<p.seconds<<','<<p.surfaceK;
+            for(double n:p.mol)f<<','<<n;
+            if(i==window.first)f<<",,,,,,window_start,,,,,,,,\r\n";
+            else{
+                double in=std::accumulate(p.incoming.begin(),p.incoming.end(),0.);
+                double out=std::accumulate(p.outgoing.begin(),p.outgoing.end(),0.);
+                double dt=p.seconds-track[i-1].seconds;
+                if(dt!=Session::dt)f<<",,,,,,gap,,,,,,,,\r\n";
+                else{
+                    f<<','<<dt<<','<<in<<','<<out<<','<<in-out<<','<<(p.surfaceK-track[i-1].surfaceK)*3600/dt<<",valid";
+                    for(double x:p.incoming)f<<','<<x;
+                    for(double x:p.outgoing)f<<','<<x;
+                    f<<"\r\n";
+                }
+            }
+        }
     }
     std::vector<RegionId> compare;
     display::Field currentField()const{
@@ -184,9 +271,10 @@ struct App {
     }
     std::optional<double> difference(const Snapshot& frame,RegionId target,RegionId base)const{
         using namespace display;
-        auto a=query(frame,target,currentField()),b=query(frame,base,currentField());
-        if(a.status!=Status::valid||b.status!=Status::valid||!a.raw||!b.raw)return {};
-        return (*a.raw-*b.raw)/(layer==Layer::pressure?100.:1.);
+        auto a=analysisValue(query(frame,target,currentField()));
+        auto b=analysisValue(query(frame,base,currentField()));
+        if(!a||!b)return {};
+        return (*a-*b)/(layer==Layer::pressure?100.:1.);
     }
     S reading(const Snapshot& s,RegionId r)const{
         using namespace display;
@@ -219,7 +307,12 @@ struct App {
     }
     S status=L"拖动旋转    滚轮缩放    单击选区";
     fs::path root;
-    fs::path slot() const{return root/presets[presetId];}
+    static constexpr int customSlot=int(std::size(presets));
+    static int classify(const Config& cfg){
+        for(int i=0;i<customSlot;++i)if(cfg==preset(presets[i]))return i;
+        return customSlot;
+    }
+    fs::path slot() const{return root/(presetId==customSlot?"custom":presets[presetId]);}
     void refresh(){
         if(back&&world.tracks().contains(id))
             back+=size_t((world.engine().state().time-snap->seconds)/Session::dt);
@@ -229,7 +322,14 @@ struct App {
         camera={};enhanced=false;back=0;layer=ordinaryLayer=Layer::terrain;
         refresh();id=locate(camera.project(0,0,1),snap->config.n);
     }
+    bool checkHistory(unsigned steps){
+        if(world.hasHistorySpace(steps))return true;
+        if(!world.paused()){world.pause(true);dirty=true;}
+        status=world.hasHistorySpace(1)?L"历史容量不足以按当前倍率运行，请降速或单步":L"历史容量已满，已暂停 · 请保存进度";
+        return false;
+    }
     void advance(bool single){
+        if(!checkHistory(single?1:world.rate()))return;
         dirty=true;
         if(single)world.step();else world.tick();
         refresh();
@@ -257,7 +357,10 @@ struct App {
         TrackMouseEvent(&cancel);
         hover=p;ui.hot=key;hint.clear();tracking=false;menuTip=0;
         hoverStart=GetTickCount64();pending=true;
-        TRACKMOUSEEVENT event{sizeof(event),TME_HOVER|TME_LEAVE,win,hoverDelay};
+        scheduleHover(win,hoverDelay);
+    }
+    void scheduleHover(HWND win,DWORD delay){
+        TRACKMOUSEEVENT event{sizeof(event),TME_HOVER|TME_LEAVE,win,delay};
         TrackMouseEvent(&event);
     }
     S help(int a){
@@ -279,7 +382,8 @@ struct App {
         case 50:return L"按当前图层浏览区域，表内时刻固定，模拟继续运行";
         case 48:return L"加入或移除选区，首区为基准。仅影响当前视图";
         case 49:return L"清空临时比较，保留全部历史与标记";
-        case 47:return L"保存、载入、新建或重置当前星球";
+        case parameters:return L"查看当前世界生成时的参数与锁定项";
+        case 47:return L"查看初始参数、保存、载入、新建或重置星球";
         case 36:return L"选择预设，新建星球";
         case 37:return L"切换自动标签、仅画线、隐藏等值线";
         case 39:return L"载入最新有效存档或指定文件";
@@ -377,17 +481,21 @@ struct App {
                 auto next=Session::load(path);
                 if(!confirm(hwnd))return;
                 auto& cfg=next.engine().state().initial;
-                int n=cfg.methaneKg?3:!cfg.waterKg?1:cfg.waterKg==preset("ocean").waterKg?2:0;
+                int n=classify(cfg);
                 replace(std::move(next),n,L"已打开指定存档 · 新保存将另建一代",fs::path(path).filename().wstring());
             }else if(!confirm(hwnd))return;
             else if(cmd==Command::latest){
                 bool fallback=false;
                 auto next=Session::latest(slot(),fallback);
-                replace(std::move(next),presetId,fallback?L"最新档损坏，已回退至有效存档":L"已恢复最新有效存档",fallback?L"回退存档":L"最新有效存档",fallback);
+                int group=classify(next.engine().state().initial);
+                replace(std::move(next),group,fallback?L"最新档损坏，已回退至有效存档":L"已恢复最新有效存档",fallback?L"回退存档":L"最新有效存档",fallback);
             }else if(cmd>=Command::wet&&cmd<=Command::methaneWorld){
                 int n=int(cmd)-int(Command::wet);
                 replace(Session(preset(presets[n])),n,L"已新建世界");
             }
+        }catch(const std::system_error&){
+            warning=status=wasDirty&&!dirty?L"已保存，但无法读取存档，原世界已保留":
+                L"无法读取存档，请检查文件占用或权限 · 原世界已保留";
         }catch(...){
             warning=status=wasDirty&&!dirty?L"已保存，替换失败，保留原世界":L"替换失败，保留原世界";
         }
@@ -396,9 +504,17 @@ struct App {
         Command cmd=decode(a);
         if(cmd==Command::none||confirming)return;
         menuTip=0;
+        if(a==59){
+            if(page==57&&chartEnd)try{
+                auto path=exportHistory(root.parent_path()/"ObserverExports");
+                status=L"ObserverExports / "+path.filename().wstring();
+                exportNotice=L"已导出至 ObserverExports";
+            }catch(...){exportNotice=L"导出失败，请检查目录与空间";}
+            return;
+        }
         if((a==57||a==58)&&advanced&&!page){
             if(a==57&&!world.tracks().contains(id))return;
-            page=returnKey=a;ui.focus=38;ui.items.clear();invalidateMap();return;
+            chartEnd.reset();exportNotice.clear();page=returnKey=a;ui.focus=38;ui.items.clear();invalidateMap();return;
         }
         if(a==38&&(page==57||page==58)){
             page=0;ui.focus=returnKey;ui.items.clear();invalidateMap();return;
@@ -428,13 +544,17 @@ struct App {
                 table.frame.reset();table.rows.clear();
                 page=0;ui.focus=50;ui.items.clear();invalidateMap();return;
             }
-            if(a==53&&table.start>=10)table.start-=10;
-            if(a==54&&table.start+10<table.rows.size())table.start+=10;
+            if(a==53||a==54){
+                table.wheel=0;
+                table.scroll(a==53?-1:1);
+                ui.items.clear();
+            }
             if(a==51||a==52||a==55){
                 exportNotice.clear();
                 if(a==51)table.sort=(table.sort+1)%3;
                 if(a==52)table.filter=(table.filter+1)%3;
                 if(a==55)table.frame=snap;
+                ui.items.clear();
                 table.rebuild(currentField(),compare);
             }
             return;
@@ -446,6 +566,12 @@ struct App {
             else if(it!=compare.end())compare.erase(it);
             else if(compare.size()<4)compare.push_back(id);
             return;
+        }
+        if(a==parameters&&(page==47||page==36||page==39)){
+            page=parameters;returnKey=47;ui.focus=38;ui.items.clear();invalidateMap();return;
+        }
+        if(page==parameters&&a==38){
+            page=47;ui.focus=parameters;ui.items.clear();invalidateMap();return;
         }
         if(a==47||((page==47||page==36||page==39)&&(a==36||a==39))||((page==36||page==39)&&a==38)){
             ui.focus=a==38?page:a==47?4:a==36?30:5;
@@ -464,11 +590,11 @@ struct App {
         if(a==35){restart(hwnd);return;}
         if(a==41){warning.clear();status=L"提示已关闭";return;}
         if(a==37){labelMode=(labelMode+1)%3;return;}
-        if(a>=42&&a<=46){
-            if(page==23||(page>=42&&page<=46)){page=a;ui.focus=a;ui.items.clear();tracking=false;}
+        if(helpTopic(a)){
+            if(page==23||helpTopic(page)){page=a;ui.focus=a;ui.items.clear();tracking=false;}
             return;
         }
-        if(a==38&&page>=42&&page<=46){
+        if(a==38&&helpTopic(page)){
             ui.focus=page;page=23;ui.items.clear();tracking=false;return;
         }
         if(a==23||a==40||a==38){
@@ -480,11 +606,13 @@ struct App {
         if(a==19)layer=Layer::pressure;
         if(a==21||a==22)mode(a==22);
         if(a>=10&&a<(advanced?19:15))layer=Layer(a-10);
-        if(a==1){world.pause(!world.paused());dirty=true;}
-        if(a==2){world.pause(true);advance(true);}
+        if(a==1){if(world.paused()&&!checkHistory(world.rate()))return;world.pause(!world.paused());dirty=true;}
+        if(a==2){if(!checkHistory(1))return;world.pause(true);advance(true);}
         if(a==3){world.speed(world.rate()==8?1:2*world.rate());dirty=true;}
         if(a==4)try{save();}catch(...){warning=status=L"保存失败，保留原世界";}
-        if(a==6&&!world.tracks().contains(id)){world.mark(id);dirty=true;back=0;status=L"已标记区域，每步记录 · 请保存进度";}
+        if(a==6&&!world.tracks().contains(id)){
+            if(world.count()==Session::maxSamples){status=L"历史容量已满，无法新增标记";return;}
+            world.mark(id);dirty=true;back=0;status=L"已标记区域，每步记录 · 请保存进度";}
         if(a==7&&world.tracks().contains(id)&&back+1<world.tracks().at(id).size())++back;
         if(a==8&&back)--back;
         if(a==9&&!world.tracks().empty()){
@@ -493,6 +621,43 @@ struct App {
             auto n=snap->cells[id].normal;
             camera={atan2(n.y,n.x),asin(n.z),camera.zoom};
         }
+    }
+    struct Parameter {S name,value;bool locked;};
+    std::array<std::vector<Parameter>,2> initialParameters()const{
+        const auto& cfg=snap->config;
+        std::array<std::vector<Parameter>,2> columns;
+        auto field=[&](int col,const char* key,S name,double value){
+            char buf[64];
+            auto [end,error]=std::to_chars(buf,buf+sizeof(buf),value,std::chars_format::general);
+            if(error!=std::errc{})throw std::runtime_error("parameter display");
+            columns[col].push_back({name,S(buf,end),cfg.locked.contains(key)});
+        };
+        auto item=[&](int col,S key,S value,bool locked=false){
+            columns[col].push_back({key,value,locked});
+        };
+        item(0,L"世界种子",std::to_wstring(cfg.seed));
+        item(0,L"地形种子",std::to_wstring(cfg.terrainSeed()),cfg.locked.contains("terrain"));
+        item(0,L"网格",L"N"+std::to_wstring(cfg.n)+L"  ·  "+std::to_wstring(snap->cells.size())+L" 区");
+        field(0,"mass",L"星球质量 / kg",cfg.mass);
+        field(0,"radius",L"星球半径 / m",cfg.radius);
+        field(0,"relief",L"地形起伏 / m",cfg.relief);
+        field(0,"temperature",L"初始温度 / K",cfg.temperature);
+        if(advanced)field(0,"pressure",L"氮气柱压 / Pa",cfg.pressure);
+        field(0,"silica",L"SiO₂ / kg",cfg.silicaKg);
+        field(0,"water",L"H₂O / kg",cfg.waterKg);
+        field(0,"methane",L"CH₄ / kg",cfg.methaneKg);
+        field(1,"star_mass",L"恒星质量 / kg",cfg.starMass);
+        field(1,"star_radius",L"恒星半径 / m",cfg.starRadius);
+        field(1,"luminosity",L"恒星光度 / W",cfg.luminosity);
+        field(1,"axis",L"轨道半长轴 / m",cfg.axis);
+        field(1,"ecc",L"轨道偏心率",cfg.ecc);
+        field(1,"spin",L"自转周期 / s",cfg.spin);
+        field(1,"tilt",L"自转轴倾角 / rad",cfg.tilt);
+        field(1,"phase",L"轨道初相 / rad",cfg.phase);
+        field(1,"rotation",L"自转初相 / rad",cfg.rotation);
+        item(1,L"同步自转",cfg.synchronous?L"是":L"否");
+        item(1,L"规则 / 数据版本",std::to_wstring(cfg.rules)+L" / "+std::to_wstring(cfg.data));
+        return columns;
     }
     void draw(HDC dc,int w,int h){
         Canvas c{dc};ui.items.clear();
@@ -611,7 +776,7 @@ struct App {
         }
         int mid=(gx+right)/2;
         c.fill(gx,gy,gw,36,bg);
-        c.label(gx+12,89,S(names[presetId])+L"   /   "+layers[int(layer)],16,ink,true);
+        c.label(gx+12,89,S(presetId==customSlot?L"自定义星球":names[presetId])+L"   /   "+layers[int(layer)],16,ink,true);
         c.label(right-130,90,L"N "+std::to_wstring(snap->config.n)+L"   /   "+std::to_wstring(snap->cells.size()),13,muted);
         S unit=layer==Layer::pressure?L"hPa":layer==Layer::light?L"W/m²":layer==Layer::temperature?L"K":int(layer)>=5?L"mol":L"m";
         if(layer!=Layer::phase){
@@ -720,7 +885,7 @@ struct App {
         if(!page&&tip.right)ui.tip(c,tip,hint);
         if(page){
             ui.items.clear();
-            static constexpr const wchar_t* topics[]={L"观察地图",L"模拟时间",L"世界与存档",L"区域与历史",L"键盘快捷键"};
+            static constexpr const wchar_t* topics[]={L"观察地图",L"模拟时间",L"世界与存档",L"区域与历史",L"键盘快捷键",L"进阶研究与导出"};
             bool worldPage=page==47||page==36||page==39;
             int anchor=w-(worldPage?91:16)-184;
             int left=anchor-580,top=60,row=top+54;
@@ -734,20 +899,12 @@ struct App {
                 ui.button(c,x+656,y+14,100,32,L"关闭 Esc",38);
                 if(page==57){
                     auto& track=world.tracks().at(id);
-                    size_t last=track.size()-1-back,first=last>144?last-144:0;
+                    chartEnd=track.size()-1-back;
+                    auto [first,last,low,high,total,incoming,outgoing,gap]=summarize(track,*chartEnd);
                     auto& a=track[first];auto& b=track[last];
                     c.label(x+24,y+20,L"区域 #"+std::to_wstring(id)+L"   /   历史地表温度",18,mint,true);
                     c.label(x+24,y+65,clockText(a.seconds)+L"    →    "+clockText(b.seconds)+
                         L"     ·     "+std::to_wstring(last-first+1)+L" 个样本",15,ink);
-                    double low=a.surfaceK,high=low,total=0,incoming=0,outgoing=0;
-                    for(size_t i=first;i<=last;++i){
-                        auto& point=track[i];total+=point.surfaceK;
-                        low=std::min(low,point.surfaceK);high=std::max(high,point.surfaceK);
-                        if(i>first){
-                            for(double f:point.incoming)incoming+=f;
-                            for(double f:point.outgoing)outgoing+=f;
-                        }
-                    }
                     double span=b.seconds-a.seconds;
                     c.fill(x+24,y+111,732,185,bg);
                     c.label(x+34,y+124,number(high,8)+L" K",13,muted);
@@ -765,12 +922,14 @@ struct App {
                     c.label(x+24,y+310,L"局部纵轴   ·   极差 "+number(high-low,6)+L" K    ·    横轴为模拟时间，间隔 600 s",14,muted);
                     ui.field(c,x+24,y+351,L"样本均温",number(total/(last-first+1),8)+L" K");
                     ui.field(c,x+400,y+351,L"时段温差",span?number(b.surfaceK-a.surfaceK,6)+L" K":L"样本不足");
-                    ui.field(c,x+24,y+386,L"平均变化率",span?number((b.surfaceK-a.surfaceK)*3600/span,6)+L" K/h":L"样本不足");
-                    ui.field(c,x+400,y+386,L"净流入",span?number(incoming-outgoing,6)+L" mol":L"样本不足");
-                    ui.field(c,x+24,y+421,L"累计流入",span?number(incoming,6)+L" mol":L"样本不足");
-                    ui.field(c,x+400,y+421,L"累计流出",span?number(outgoing,6)+L" mol":L"样本不足");
+                    ui.field(c,x+24,y+386,L"平均变化率",gap?L"时段有缺口":span?number((b.surfaceK-a.surfaceK)*3600/span,6)+L" K/h":L"样本不足");
+                    ui.field(c,x+400,y+386,L"净流入",gap?L"时段有缺口":span?number(incoming-outgoing,6)+L" mol":L"样本不足");
+                    ui.field(c,x+24,y+421,L"累计流入",gap?L"时段有缺口":span?number(incoming,6)+L" mol":L"样本不足");
+                    ui.field(c,x+400,y+421,L"累计流出",gap?L"时段有缺口":span?number(outgoing,6)+L" mol":L"样本不足");
                     ui.button(c,x+24,y+475,100,32,L"前一时刻",7,false,first<last);
                     ui.button(c,x+134,y+475,100,32,L"后一时刻",8,false,back>0);
+                    ui.button(c,x+468,y+14,176,32,L"导出历史 CSV · "+std::to_wstring(last-first+1)+L" 行",59);
+                    if(!exportNotice.empty())c.label(x+478,y+67,exportNotice,14,mint);
                     c.label(x+276,y+482,back?L"历史光标固定，球面仍为当前世界":L"跟随最新样本，最多显示最近 144 步",14,muted);
                 }else{
                     auto& book=snap->ledger;
@@ -789,7 +948,8 @@ struct App {
                     c.label(x+26,y+502,L"内部交换与外部收支分列，不能重复加总。",14,muted);
                 }
             }else if(page==50){
-                int x=(w-780)/2,y=(h-606)/2;
+                auto bounds=RegionTable::bounds(w,h);
+                int x=bounds.left,y=bounds.top;
                 surface(x,y,780,606);
                 c.label(x+22,y+17,S(L"区域表   /   ")+(layer==Layer::phase?L"液相":layers[int(layer)]),18,mint,true);
                 c.label(x+285,y+18,L"固定快照  "+clockText(table.frame->seconds),15,ink);
@@ -819,13 +979,33 @@ struct App {
                     std::to_wstring(table.rows.empty()?0:1+table.start/10)+L" / "+std::to_wstring((table.rows.size()+9)/10)+L" 页",14,ink);
                 ui.button(c,x+546,y+550,100,32,L"上一页",53,false,table.start>0);
                 ui.button(c,x+658,y+550,100,32,L"下一页",54,false,table.start+10<table.rows.size());
+            }else if(page==parameters){
+                int x=(w-920)/2,y=(h-566)/2;
+                surface(x,y,920,566);
+                c.label(x+26,y+19,S(L"初始参数   /   ")+(presetId==customSlot?L"自定义星球":names[presetId]),18,mint,true);
+                ui.button(c,x+780,y+14,114,34,L"返回  Esc",38);
+                auto data=initialParameters();
+                for(int side:{0,1}){
+                    int dx=x+26+side*450;
+                    c.label(dx,y+68,side?L"恒星与轨道":L"星球与物质",15,ink,true);
+                    c.fill(dx,y+99,415,1,line);
+                    int dy=y+114;
+                    for(const auto& field:data[side]){
+                        ui.field(c,dx,dy,field.name,field.value,164);
+                        if(field.locked)c.label(dx+371,dy,L"锁定",13,mint);
+                        dy+=35;
+                    }
+                }
+                c.fill(x+26,y+508,868,1,line);
+                c.label(x+26,y+524,L"锁定项在重新随机时保持不变。这里显示生成时的数值。",14,muted);
             }else if(worldPage){
-                surface(anchor,top,184,174);
+                surface(anchor,top,184,212);
                 ui.menuRow(c,anchor+4,top+5,176,L"保存",4);
                 ui.menuRow(c,anchor+4,top+43,176,L"载入",39,true,page==39);
                 ui.menuRow(c,anchor+4,top+81,176,L"新建星球",36,true,page==36);
-                c.fill(anchor+12,top+123,160,1,line);
-                ui.menuRow(c,anchor+4,top+128,176,L"重置当前星球…",35);
+                ui.menuRow(c,anchor+4,top+119,176,L"初始参数",parameters);
+                c.fill(anchor+12,top+161,160,1,line);
+                ui.menuRow(c,anchor+4,top+166,176,L"重置当前星球…",35);
                 if(page==39){
                     surface(anchor-202,top+39,200,84);
                     ui.menuRow(c,anchor-198,top+43,192,L"载入最新有效存档…",5);
@@ -839,18 +1019,19 @@ struct App {
                         S note=help(menuTip);
                         int width=c.measure(note)+22;
                         int right=b->rect.right;
-                        int y=page==36?top+246:top+184;
+                        int y=page==36?top+246:top+222;
                         ui.tip(c,{right-width,y,right,y+32},note);
                     }
                 }
             }else if(page!=40){
-                surface(anchor,top,184,200);
-                for(int i=0;i<5;++i)
-                    ui.menuRow(c,anchor+4,top+5+38*i,176,topics[i],42+i,true,page==42+i);
-                if(page>=42){
-                surface(left,top,578,60+42*(page==42||page==46?8:page==43||page==45?4:6));
-                c.label(left+22,top+15,topics[page-42],16,mint,true);
-                auto entry=[&](S key,S text){ui.field(c,left+22,row,key,text,145);row+=42;};
+                surface(anchor,top,184,10+38*int(std::size(topics)));
+                for(int i=0;i<int(std::size(topics));++i){
+                    auto key=i==5?researchHelp:42+i;
+                    ui.menuRow(c,anchor+4,top+5+38*i,176,topics[i],key,true,page==key);
+                }
+                if(helpTopic(page)){
+                std::vector<std::pair<const wchar_t*,const wchar_t*>> entries;
+                auto entry=[&](const wchar_t* key,const wchar_t* text){entries.emplace_back(key,text);};
                 switch(page){
                 case 42:
                     entry(L"旋转与缩放",L"拖动球面旋转，在地图上滚动滚轮缩放。");
@@ -870,9 +1051,12 @@ struct App {
                     break;
                 case 44:
                     entry(L"新建星球",L"从四种预设中选择，新世界需要主动保存。");
+                    entry(L"初始参数",L"查看世界种子、生成参数和锁定项。");
                     entry(L"保存",L"新建一代存档，并保留旧档。");
-                    entry(L"载入最新",L"恢复当前预设下最新的有效存档。");
+                    entry(L"载入最新",L"损坏档可回退。文件被占用时保留当前世界。");
                     entry(L"选择存档",L"打开指定的 .obs 文件替换当前世界。");
+                    entry(L"自定义星球",L"可用命令行 --viewer-world 生成初始存档。");
+                    entry(L"保存位置",L"自定义星球后续保存在 ObserverSaves/custom。");
                     entry(L"重置当前星球",L"按原参数和种子恢复初态，确认后清除当前进展、");
                     entry(L"",L"区域标记和历史。磁盘上的旧档和导出文件保留。");
                     break;
@@ -881,6 +1065,9 @@ struct App {
                     entry(L"下个标记",L"定位到下一个已标记区域。");
                     entry(L"区域历史",L"点击时间两侧的箭头翻阅样本，不改变模拟时钟。");
                     entry(L"保存记录",L"保存当前世界时一并保留标记与历史。");
+                    entry(L"进阶区域表",L"按打开时的快照排序，刷新后才更新读数。");
+                    entry(L"区域表翻页",L"在表内滚动滚轮，或按 Page Up / Page Down。");
+                    entry(L"区域定位",L"点击编号，在当前世界定位到该区域。");
                     break;
                 case 46:
                     entry(L"Tab",L"切换普通和进阶模式，保留观察位置。");
@@ -892,7 +1079,23 @@ struct App {
                     entry(L"Enter / Esc",L"执行焦点操作或退出焦点。");
                     entry(L"帮助内",L"上下键选择，Enter 打开，Esc 逐级返回。");
                     break;
+                case researchHelp:
+                    entry(L"同刻比较",L"最多选取四区，差值为各区原值减去首区原值。");
+                    entry(L"液深与柱压",L"无液按零米计算，无气层时不计算柱压差。");
+                    entry(L"区域表导出",L"导出筛选后的所有页。柱压以 Pa 写入。");
+                    entry(L"历史分析",L"标记后可查看地温，最多显示 145 个样本。");
+                    entry(L"历史光标",L"后退可固定时刻，回到末尾后跟随最新记录。");
+                    entry(L"样本均温",L"当前区域窗口内各次采样的算术平均值。");
+                    entry(L"历史导出",L"仅导出图中时段。首行和缺口的区间值留空。");
+                    entry(L"四边流量",L"单位 mol，按网格局部下、右、上、左排列。");
+                    entry(L"全球账本",L"内部传热和物质迁移不能重复计入外部收支。");
+                    entry(L"文件位置",L"CSV 存在程序旁的 ObserverExports 文件夹。");
+                    entry(L"数据范围",L"CSV 不含完整世界配置，复现时请保留存档。");
+                    break;
                 }
+                surface(left,top,578,60+42*int(entries.size()));
+                c.label(left+22,top+15,topics[page==researchHelp?5:page-42],16,mint,true);
+                for(auto [key,text]:entries){ui.field(c,left+22,row,key,text,145);row+=42;}
                 }
             }else{
                 left=gx+(gw-580)/2;top=h/2-294;row=top+74;
@@ -917,6 +1120,12 @@ struct App {
     }
 };
 App* app=nullptr;
+uint64_t processTicks(){
+    FILETIME created,exit,kernel,user;
+    if(!GetProcessTimes(GetCurrentProcess(),&created,&exit,&kernel,&user))throw std::runtime_error("cpu");
+    auto ticks=[](FILETIME t){return (uint64_t(t.dwHighDateTime)<<32)|t.dwLowDateTime;};
+    return ticks(kernel)+ticks(user);
+}
 void paint(HWND hwnd,HDC screen,bool preview=false){
     RECT rect{};GetClientRect(hwnd,&rect);
     if(rect.right<1||rect.bottom<1)return;
@@ -1058,19 +1267,20 @@ LRESULT CALLBACK handle(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp)try{
             return 0;
         }
         if(a.confirming)return 0;
-        a.pending=a.tracking=false;a.hint.clear();
+        a.pending=a.tracking=false;a.menuTip=0;a.hint.clear();
         if(a.ui.press(p)){if(a.ui.down)SetCapture(hwnd);break;}
         if(!a.inMap(p))return 0;
         a.ui.focus=0;a.drag=true;a.moved=false;a.last=p;SetCapture(hwnd);return 0;
     case WM_MOUSEMOVE:
         if(!a.drag){
             auto key=a.ui.hit(p);
+            if(a.ui.down){a.ui.hot=key;break;}
             if(a.dropdown()){
                 if(key==a.ui.hot)return 0;
                 a.armHover(hwnd,p,key);
                 if(!a.ui.down&&key){
-                    if(key==36||key==39||(key>=42&&key<=46))a.page=key;
-                    else if(key==4||key==35)a.page=47;
+                    if(key==36||key==39||App::helpTopic(key))a.page=key;
+                    else if(key==4||key==35||key==App::parameters)a.page=47;
                     a.ui.focus=key;
                 }
                 break;
@@ -1087,7 +1297,11 @@ LRESULT CALLBACK handle(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp)try{
         a.last=p;a.moved=true;break;
     case WM_MOUSEHOVER:
         if(!a.pending||a.drag||a.ui.down||a.ui.hit(p)!=a.ui.hot)return 0;
-        if(GetTickCount64()-a.hoverStart<App::hoverDelay)return 0;
+        if(auto elapsed=GetTickCount64()-a.hoverStart;elapsed<App::hoverDelay){
+            // A queued message from the previous target can arrive after rearming.
+            a.scheduleHover(hwnd,App::hoverDelay-static_cast<DWORD>(elapsed));
+            return 0;
+        }
         a.pending=false;
         if(a.dropdown())a.menuTip=a.ui.hot;
         else if(!a.page){
@@ -1095,10 +1309,11 @@ LRESULT CALLBACK handle(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp)try{
             a.hint=a.ui.hot?a.help(a.ui.find(a.ui.hot)->action):a.inspect(p);
         }
         break;
-    case WM_MOUSELEAVE:a.menuTip=0;a.pending=a.tracking=false;a.hint.clear();a.ui.hot=0;break;
+    case WM_MOUSELEAVE:a.table.wheel=0;a.menuTip=0;a.pending=a.tracking=false;a.hint.clear();a.ui.hot=0;break;
     case WM_CANCELMODE:case WM_KILLFOCUS:case WM_CAPTURECHANGED:
+        a.table.wheel=0;
         if(msg!=WM_CAPTURECHANGED&&a.dropdown())a.closeDropdown();
-        a.pending=a.tracking=false;a.ui.cancel();a.drag=false;a.hint.clear();
+        a.pending=a.tracking=false;a.menuTip=0;a.ui.cancel();a.drag=false;a.hint.clear();
         if(msg!=WM_CAPTURECHANGED&&GetCapture()==hwnd)ReleaseCapture();
         break;
     case WM_LBUTTONUP:{
@@ -1110,7 +1325,19 @@ LRESULT CALLBACK handle(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp)try{
         break;
     }
     case WM_MOUSEWHEEL:
-        ScreenToClient(hwnd,&p);p=a.viewport.logical(p);
+        if(a.confirming||a.drag||a.ui.down||!ScreenToClient(hwnd,&p))return 0;
+        p=a.viewport.logical(p);
+        if(a.page==50){
+            auto bounds=App::RegionTable::bounds(a.viewport.width,a.viewport.height);
+            if(!PtInRect(&bounds,p)){a.table.wheel=0;return 0;}
+            a.table.wheel+=GET_WHEEL_DELTA_WPARAM(wp);
+            int pages=-a.table.wheel/WHEEL_DELTA;
+            a.table.wheel%=WHEEL_DELTA;
+            if(!pages)return 0;
+            a.table.scroll(pages);
+            a.ui.items.clear();a.ui.hot=0;a.pending=a.tracking=false;
+            break;
+        }
         if(!a.inMap(p)||a.ui.hit(p))return 0;
         a.pending=a.tracking=false;
         a.camera.zoom=std::clamp(a.camera.zoom*pow(1.15,GET_WHEEL_DELTA_WPARAM(wp)/120.),.55,8.);
@@ -1124,7 +1351,7 @@ LRESULT CALLBACK handle(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp)try{
             }
             a.menuTip=0;
             if(wp==VK_ESCAPE||wp==VK_RIGHT)a.action(38,hwnd);
-            else if(wp==VK_LEFT&&(a.ui.focus==36||a.ui.focus==39||(a.ui.focus>=42&&a.ui.focus<=46)))a.action(a.ui.focus,hwnd);
+            else if(wp==VK_LEFT&&(a.ui.focus==36||a.ui.focus==39||App::helpTopic(a.ui.focus)))a.action(a.ui.focus,hwnd);
             else if(wp==VK_RETURN)a.action(a.ui.activate(a.ui.focus),hwnd);
             else if(wp==VK_UP||wp==VK_DOWN||wp==VK_F6)
                 a.ui.traverse(wp==VK_UP||(wp==VK_F6&&GetKeyState(VK_SHIFT)<0)?-1:1);
@@ -1197,7 +1424,22 @@ int controlsTest(HWND win,App& a){
     if(a.ui.find(19)||!a.help(12).empty())return 66;
     a.action(19,win);if(a.layer==Layer::pressure)return 67;
     send(WM_MOUSEMOVE,q);send(WM_MOUSEHOVER,q);
-    if(a.tracking||!a.hint.empty())return 68;
+    if(!a.pending||a.tracking||!a.hint.empty())return 68;
+    for(auto cancel:{WM_MOUSELEAVE,WM_KILLFOCUS,WM_CANCELMODE,WM_CAPTURECHANGED}){
+        send(WM_MOUSEMOVE,q);
+        send(cancel);a.hoverStart-=App::hoverDelay;send(WM_MOUSEHOVER,q);
+        if(a.tracking||a.pending||!a.hint.empty())return 207;
+    }
+    POINT wheelPoint{500,300};ClientToScreen(win,&wheelPoint);
+    auto wheel=[&](int delta){
+        SendMessageW(win,WM_MOUSEWHEEL,MAKEWPARAM(0,delta),MAKELPARAM(wheelPoint.x,wheelPoint.y));
+    };
+    send(WM_MOUSEMOVE,q);wheel(60);wheel(60);
+    if(a.pending||a.tracking||std::abs(a.camera.zoom-1.15)>1e-10)return 208;
+    wheel(2400);if(a.camera.zoom!=8.)return 209;
+    wheel(-4800);if(a.camera.zoom!=.55)return 210;
+    a.camera.zoom=1;draw();
+    send(WM_MOUSEMOVE,q);
     Sleep(1010);send(WM_MOUSEHOVER,q);auto hint=a.hint;
     if(expected==Globe::space||hint.empty())return 29;
     send(WM_LBUTTONDOWN,q);a.world.pause(false);send(WM_TIMER);
@@ -1233,6 +1475,19 @@ int controlsTest(HWND win,App& a){
     a.action(4,win);a.action(5,win);
     if(a.dirty||a.source.empty()||a.snap->seconds!=600)return 42;
     fs::remove_all(root);
+    auto cfg=preset("wet");cfg.n=64;
+    a.world=Session(cfg);a.resetView();
+    for(RegionId i=0;i<a.snap->cells.size();++i)a.world.mark(i);
+    a.world.speed(8);a.action(1,win);send(WM_TIMER);
+    if(a.snap->seconds!=4800||a.world.paused())return 161;
+    a.back=1;before=a.snap;send(WM_TIMER);
+    if(!a.world.paused()||a.snap!=before||a.back!=1||a.status.find(L"降速")==S::npos)return 162;
+    a.dirty=false;a.action(1,win);
+    if(!a.world.paused()||a.dirty)return 163;
+    a.action(2,win);
+    if(a.snap->seconds!=5400||a.back!=2||!a.dirty)return 164;
+    a.dirty=false;before=a.snap;a.action(2,win);
+    if(a.dirty||a.snap!=before||a.status.find(L"容量已满")==S::npos)return 165;
     return 0;
 }
 int WINAPI WinMain(HINSTANCE inst,HINSTANCE,LPSTR,int show)try{
@@ -1247,20 +1502,103 @@ int WINAPI WinMain(HINSTANCE inst,HINSTANCE,LPSTR,int show)try{
     auto win=CreateWindowW(wc.lpszClassName,L"Observer   /   行星观测台",WS_OVERLAPPEDWINDOW,
         CW_USEDEFAULT,CW_USEDEFAULT,1280,830,nullptr,nullptr,inst,nullptr);
     if(!win)return 1;
-    if(std::wstring_view(GetCommandLineW()).ends_with(L" --interaction-minute")){
+    if(std::wstring_view(GetCommandLineW()).ends_with(L" --history-export")){
+        auto& a=state;auto cfg=preset("wet");cfg.n=16;
+        a.world=Session(cfg);a.resetView();a.mode(true);a.action(6,win);a.action(57,win);
+        auto dc=GetDC(win);paint(win,dc);
+        auto dir=fs::temp_directory_path()/("observer-history-"+std::to_string(GetCurrentProcessId())+"-"+std::to_string(GetTickCount64()));
+        if(!fs::create_directory(dir))return 161;
+        a.root=dir/"saves";
+        auto initial=a.exportHistory(dir);
+        for(int i=0;i<150;++i)a.advance(true);
+        paint(win,dc);a.advance(true);
+        auto snapshot=a.snap;
+        auto path=a.exportHistory(dir);
+        auto& t=a.world.tracks().at(a.id);
+        auto s=App::summarize(t,150);
+        if(s.first!=6||s.last!=150||a.chartEnd!=150)return 162;
+        long double total=0,in=0,out=0;
+        auto close=[](long double a,long double b){return std::abs(a-b)<1e-12L*std::max(1.L,std::abs(b));};
+        auto verify=[&](fs::path file,size_t first,size_t last){
+            std::ifstream stream(file);std::string line;
+            if(!std::getline(stream,line))return false;
+            for(size_t i=first;i<=last;++i){
+                if(!std::getline(stream,line))return false;
+                std::istringstream row(line+",end");std::vector<std::string> values;
+                for(std::string value;std::getline(row,value,',');)values.push_back(value);
+                if(values.size()!=28||std::stoul(values[6])!=a.id||std::stod(values[7])!=t[i].seconds||std::stod(values[8])!=t[i].surfaceK)return false;
+                for(int k=0;k<4;++k)if(std::stod(values[9+k])!=t[i].mol[k])return false;
+                if(i==first){
+                    if(values[18]!="window_start")return false;
+                    for(int k=19;k<27;++k)if(!values[k].empty())return false;
+                    for(int j=13;j<=17;++j)if(!values[j].empty())return false;
+                }else{
+                    if(values[18]!="valid"||std::stod(values[13])!=600)return false;
+                    long double sumIn=0,sumOut=0;
+                    for(int k=0;k<4;++k){
+                        auto x=std::stod(values[19+k]),y=std::stod(values[23+k]);
+                        if(x!=t[i].incoming[k]||y!=t[i].outgoing[k])return false;
+                        sumIn+=x;sumOut+=y;
+                    }
+                    if(!close(sumIn,std::stod(values[14]))||!close(sumOut,std::stod(values[15]))||
+                       !close(std::stod(values[14])-std::stod(values[15]),std::stod(values[16]))||
+                       !close((t[i].surfaceK-t[i-1].surfaceK)*6,std::stod(values[17])))return false;
+                    in+=sumIn;out+=sumOut;
+                }
+                total+=std::stod(values[8]);
+            }
+            return !std::getline(stream,line);
+        };
+        if(!verify(initial,0,0))return 163;
+        total=0;
+        if(!verify(path,6,150))return 164;
+        if(!close(s.total,total)||!close(s.incoming,in)||!close(s.outgoing,out)||a.snap!=snapshot)return 165;
+        std::vector<Sample> synthetic{t[0],t[1],t[3]};
+        synthetic[1].incoming={1,2,3,4};synthetic[1].outgoing={5,6,7,8};
+        synthetic[2].incoming={500,0,0,0};
+        auto summary=App::summarize(synthetic,2);
+        std::ostringstream gap;a.writeHistory(gap,synthetic,2);
+        if(!summary.gap||summary.incoming!=10||summary.outgoing!=26||
+           gap.str().find(",valid,1,2,3,4,5,6,7,8\r\n")==std::string::npos||
+           !gap.str().ends_with(",,,,,,gap,,,,,,,,\r\n"))return 167;
+        a.action(7,win);paint(win,dc);a.advance(true);paint(win,dc);
+        if(a.chartEnd!=150||a.back!=2||!verify(a.exportHistory(dir),6,150))return 168;
+        a.action(8,win);a.action(8,win);paint(win,dc);
+        if(a.chartEnd!=152||a.back||!verify(a.exportHistory(dir),8,152))return 169;
+        a.action(59,win);paint(win,dc,true);ReleaseDC(win,dc);
+        if(a.exportNotice.find(L"已导出")==S::npos||a.world.count()!=153)return 166;
+        fs::remove_all(dir);return 0;
+    }
+    bool sustained=std::wstring_view(GetCommandLineW()).ends_with(L" --interaction-five");
+    if(sustained||std::wstring_view(GetCommandLineW()).ends_with(L" --interaction-minute")){
         using Clock=std::chrono::steady_clock;
-        std::ofstream log("interaction.csv");
-        log<<"elapsed_s,frames,steps,working_bytes,peak_bytes,gdi_objects,user_objects,median_ms,p95_ms,worst_ms\n";
+        std::ofstream log(sustained?"interaction-five.csv":"interaction.csv");
+        if(!log)return 152;
+        log<<"elapsed_s,frames,steps,working_bytes,peak_bytes,gdi_objects,user_objects,median_ms,p95_ms,worst_ms,private_bytes,cpu_ms,page\n";
         auto dc=GetDC(win);
         state.world.pause(false);
         state.action(6,win);
+        auto cpu=processTicks();
         auto start=Clock::now();
-        auto deadline=start+std::chrono::seconds(60);
+        auto deadline=start+std::chrono::seconds(sustained?300:60);
         auto advanceAt=start+std::chrono::milliseconds(250);
         auto nextFrame=start;
         auto report=start+std::chrono::seconds(5);
         std::vector<double> times;
         int frames=0,steps=0;
+        auto flush=[&](Clock::time_point end){
+            PROCESS_MEMORY_COUNTERS_EX pm{};
+            if(!GetProcessMemoryInfo(GetCurrentProcess(),reinterpret_cast<PROCESS_MEMORY_COUNTERS*>(&pm),sizeof(pm)))return false;
+            auto current=processTicks();
+            std::sort(times.begin(),times.end());
+            log<<std::chrono::duration<double>(end-start).count()<<','<<frames<<','<<steps<<','
+               <<pm.WorkingSetSize<<','<<pm.PeakWorkingSetSize<<','
+               <<GetGuiResources(GetCurrentProcess(),GR_GDIOBJECTS)<<','<<GetGuiResources(GetCurrentProcess(),GR_USEROBJECTS)
+               <<','<<times[times.size()/2]<<','<<times[(95*times.size()-1)/100]<<','<<times.back()
+               <<','<<pm.PrivateUsage<<','<<(current-cpu)/10000.<<','<<state.page<<std::endl;
+            times.clear();cpu=current;
+            return bool(log);
+        };
         while(Clock::now()<deadline){
             auto now=Clock::now();
             if(now<nextFrame){Sleep(2);continue;}
@@ -1270,25 +1608,31 @@ int WINAPI WinMain(HINSTANCE inst,HINSTANCE,LPSTR,int show)try{
                 ++steps;
                 advanceAt=now+std::chrono::milliseconds(250);
             }
-            if(frames%100==0)state.mode(!state.advanced);
-            state.layer=frames%200<100?Layer::depth:Layer::terrain;
-            if(frames%40<20)state.camera.lon+=.005;
-            state.tracking=true;state.hover={510+frames%50,320};
+            if(sustained){
+                if(frames%100==0){
+                    if(state.page)state.action(38,win);
+                    int phase=frames/100%5;
+                    state.mode(phase!=0);
+                    state.layer=phase?Layer::depth:Layer::terrain;
+                    if(phase>=2)state.action(phase==2?50:phase==3?57:58,win);
+                }
+                if(state.page==50&&frames%20==10)state.action(54,win);
+            }else{
+                if(frames%100==0)state.mode(!state.advanced);
+                state.layer=frames%200<100?Layer::depth:Layer::terrain;
+            }
+            if(!state.page&&frames%40<20)state.camera.lon+=.005;
+            state.tracking=!state.page;state.hover={510+frames%50,320};
             paint(win,dc);GdiFlush();
             ++frames;
             auto end=Clock::now();
             times.push_back(std::chrono::duration<double,std::milli>(end-now).count());
-            if(end>=report||end>=deadline-std::chrono::milliseconds(50)){
-                PROCESS_MEMORY_COUNTERS pm{};
-                if(!GetProcessMemoryInfo(GetCurrentProcess(),&pm,sizeof(pm)))return 150;
-                std::sort(times.begin(),times.end());
-                log<<std::chrono::duration<double>(end-start).count()<<','<<frames<<','<<steps<<','
-                   <<pm.WorkingSetSize<<','<<pm.PeakWorkingSetSize<<','
-                   <<GetGuiResources(GetCurrentProcess(),GR_GDIOBJECTS)<<','<<GetGuiResources(GetCurrentProcess(),GR_USEROBJECTS)
-                   <<','<<times[times.size()/2]<<','<<times[size_t(.95*(times.size()-1))]<<','<<times.back()<<std::endl;
-                times.clear();report+=std::chrono::seconds(5);
+            if(end>=report){
+                if(!flush(end))return 150;
+                report+=std::chrono::seconds(5);
             }
         }
+        if(!times.empty()&&!flush(Clock::now()))return 150;
         ReleaseDC(win,dc);
         Session control(preset("wet"));control.mark(state.id);
         for(int i=0;i<steps;++i)control.step();
@@ -1311,10 +1655,83 @@ int WINAPI WinMain(HINSTANCE inst,HINSTANCE,LPSTR,int show)try{
         if(a.page!=58||a.world.engine().ledger()!=book||a.back!=2)return 144;
         a.action(38,win);return a.ui.focus==58?0:145;
     }
+    if(std::wstring_view(GetCommandLineW()).ends_with(L" --io-profile")){
+        std::ofstream log("io-profile.csv");
+        log.exceptions(std::ios::failbit|std::ios::badbit);
+        log<<"n,tracks,samples,operation,bytes,wall_ms,process_cpu_ms,working_set_bytes,process_peak_bytes"<<std::endl;
+        try{
+            using Clock=std::chrono::steady_clock;
+            for(int n:{32,64}){
+                auto cfg=preset("wet");cfg.n=n;
+                auto dir=fs::temp_directory_path()/("observer-io-"+std::to_string(GetCurrentProcessId())+"-"+std::to_string(GetTickCount64()));
+                if(!fs::create_directory(dir))return 181;
+                auto& a=state;a.world=Session(cfg);a.mode(true);a.layer=Layer::depth;
+                for(RegionId id=0;id<a.world.engine().state().bed.size();++id)a.world.mark(id);
+                while(a.world.hasHistorySpace(1))a.world.step();
+                a.resetView();a.layer=Layer::depth;
+                auto measure=[&](const char* label,auto run){
+                    auto c=processTicks();auto t=Clock::now();
+                    auto path=run();
+                    auto ms=std::chrono::duration<double,std::milli>(Clock::now()-t).count();
+                    auto usage=(processTicks()-c)/10000.;
+                    PROCESS_MEMORY_COUNTERS pm{};
+                    if(!GetProcessMemoryInfo(GetCurrentProcess(),&pm,sizeof(pm)))throw std::runtime_error("memory");
+                    log<<n<<','<<a.world.tracks().size()<<','<<a.world.count()<<','<<label<<','
+                       <<(path.empty()?0:fs::file_size(path))<<','<<ms<<','<<usage<<','
+                       <<pm.WorkingSetSize<<','<<pm.PeakWorkingSetSize<<std::endl;
+                    return path;
+                };
+                a.table.frame=a.snap;a.table.sort=1;
+                measure("sort",[&]{a.table.rebuild(a.currentField(),a.compare);return fs::path{};});
+                auto csv=measure("csv",[&]{return a.exportTable(dir);});
+                std::ifstream in(csv,std::ios::binary);
+                std::string line;std::getline(in,line);
+                for(auto& row:a.table.rows){
+                    if(!std::getline(in,line))return 182;
+                    size_t p=0;
+                    for(int j=0;j<17;++j){
+                        auto end=line.find(',',p);if(end==std::string::npos)return 183;
+                        if(j==9&&std::stoul(line.substr(p,end-p))!=row.id)return 184;
+                        if(j==16&&std::stod(line.substr(p,end-p))!=a.snap->cells[row.id].depthM)return 185;
+                        p=end+1;
+                    }
+                }
+                if(!in.eof()&&std::getline(in,line))return 186;
+                in.close();
+                auto file=measure("save",[&]{return a.world.save(dir);});
+                std::optional<Session> copy;
+                measure("load",[&]{copy.emplace(Session::load(file));return file;});
+                if(copy->engine().state()!=a.world.engine().state()||copy->engine().ledger()!=a.world.engine().ledger()||
+                   copy->tracks()!=a.world.tracks()||copy->count()!=245760||a.table.rows.size()!=size_t(6*n*n))return 187;
+                for(bool table:{false,true}){
+                    try{if(table)a.exportTable(file);else a.world.save(csv);return 188;}
+                    catch(const fs::filesystem_error&){}
+                }
+                if(Session::load(file).tracks()!=copy->tracks()||!fs::file_size(csv))return 189;
+                fs::remove(file);fs::remove(csv);fs::remove(dir);
+            }
+            return 0;
+        }catch(const std::exception& e){log<<"error,"<<e.what()<<std::endl;return 190;}
+    }
     if(std::wstring_view(GetCommandLineW()).ends_with(L" --csv-test")){
         auto dir=fs::temp_directory_path()/("observer-export-"+std::to_string(GetCurrentProcessId())+"-"+std::to_string(GetTickCount64()));
         if(!fs::create_directory(dir))return 130;
         auto& a=state;a.root=dir/"ObserverSaves";a.mode(true);
+        auto collision=dir/"same-1.part";
+        if(!fs::create_directory(collision))return 230;
+        auto first=App::publishNamedCSV(dir,L"same",[](std::ostream& f){f<<"original";});
+        auto second=App::publishNamedCSV(dir,L"same",[](std::ostream& f){f<<"second";});
+        std::string one,two;
+        std::ifstream(first)>>one;std::ifstream(second)>>two;
+        if(first.filename()!="same.csv"||second.filename()!="same-2.csv"||
+           one!="original"||two!="second"||!fs::is_directory(collision))return 231;
+        try{
+            App::publishNamedCSV(dir,L"same",[](std::ostream& f){
+                f<<"unfinished";throw std::runtime_error("interrupted");
+            });
+            return 232;
+        }catch(const std::runtime_error&){}
+        if(fs::exists(dir/"same-3.part")||fs::exists(dir/"same-3.csv")||!fs::is_directory(collision))return 233;
         a.layer=Layer::pressure;a.choose(0);a.action(48,win);
         auto sample=std::make_shared<Snapshot>(*a.snap);
         sample->cells[0].pressurePa=101325.125;sample->cells[1].pressurePa=101323.25;
@@ -1334,6 +1751,21 @@ int WINAPI WinMain(HINSTANCE inst,HINSTANCE,LPSTR,int show)try{
         auto dc=GetDC(win);paint(win,dc,true);ReleaseDC(win,dc);
         try{a.exportTable(f);return 135;}catch(const std::exception&){}
         if(!fs::is_regular_file(f)||a.snap->seconds!=600)return 136;
+        a.layer=Layer::depth;
+        auto depth=std::make_shared<Snapshot>(*sample);
+        depth->cells.resize(3);
+        depth->cells[0].depthM=0;depth->cells[1].depthM=.125;
+        depth->cells[2].depthM=std::numeric_limits<double>::quiet_NaN();
+        a.table.frame=depth;a.table.filter=1;a.table.sort=1;
+        a.table.rebuild(a.currentField(),a.compare);
+        if(a.table.rows.size()!=2||a.difference(*depth,1,0)!=.125||
+           a.difference(*depth,0,1)!=-.125||a.difference(*depth,2,0))return 137;
+        std::ifstream dry(a.exportTable(dir),std::ios::binary);
+        for(int i=0;i<2;++i)std::getline(dry,line);
+        if(!line.ends_with(",depthM,m,no_liquid,0,0,0\r"))return 138;
+        std::getline(dry,line);
+        if(!line.ends_with(",depthM,m,valid,0.125,0,0.125\r")||std::getline(dry,line))return 139;
+        dry.close();
         fs::remove_all(dir);return 0;
     }
     if(std::wstring_view(GetCommandLineW()).ends_with(L" --regions-test")){
@@ -1341,11 +1773,43 @@ int WINAPI WinMain(HINSTANCE inst,HINSTANCE,LPSTR,int show)try{
         a.mode(true);a.layer=Layer::depth;a.action(50,win);
         auto& t=a.table;
         if(t.rows.size()!=a.snap->cells.size())return 120;
+        auto redraw=[&](){auto dc=GetDC(win);paint(win,dc);ReleaseDC(win,dc);};
+        redraw();
+        auto wheel=[&](int delta,bool inside=true){
+            POINT p{inside?a.viewport.physicalW/2:1,a.viewport.physicalH/2};
+            ClientToScreen(win,&p);
+            SendMessageW(win,WM_MOUSEWHEEL,MAKEWPARAM(0,delta),MAKELPARAM(p.x,p.y));
+        };
+        auto key=[&](int vk){SendMessageW(win,WM_KEYDOWN,vk,0);};
+        auto zoom=a.camera.zoom;
+        a.ui.focus=60;
+        wheel(-120,false);wheel(-60);
+        if(t.start||t.wheel!=-60)return 201;
+        SendMessageW(win,WM_KILLFOCUS,0,0);
+        wheel(-60);
+        if(t.start)return 202;
+        wheel(-60);key(VK_RETURN);
+        if(t.start!=10||a.page!=50||a.camera.zoom!=zoom)return 203;
+        redraw();wheel(-240);key(VK_PRIOR);
+        if(t.start!=20)return 204;
+        key(VK_NEXT);wheel(480);
+        if(t.start||a.camera.zoom!=zoom)return 205;
+        redraw();
+        auto row=a.ui.find(60)->rect;
+        auto pt=MAKELPARAM(row.left+5,row.top+5);
+        SendMessageW(win,WM_LBUTTONDOWN,0,pt);
+        wheel(-120);
+        SendMessageW(win,WM_CANCELMODE,0,0);
+        SendMessageW(win,WM_LBUTTONUP,0,pt);
+        if(t.start||a.page!=50||a.ui.down)return 211;
+        t.scroll(100000);
+        if(t.start!=(t.rows.size()-1)/10*10)return 206;
+        t.scroll(-100000);redraw();
         a.action(51,win);a.action(52,win);
-        if(t.rows.empty()||t.rows.size()==a.snap->cells.size())return 121;
+        if(t.rows.size()!=a.snap->cells.size()||t.rows.front().value!=0.||!(t.rows.back().value>0.))return 121;
         for(size_t i=0;i<t.rows.size();++i){
             auto r=t.rows[i];
-            if(!r.value||*r.value!=a.snap->cells[r.id].depthM||*r.value<=0)return 122;
+            if(!r.value||*r.value!=a.snap->cells[r.id].depthM||*r.value<0)return 122;
             if(i&&t.rows[i-1].value>r.value)return 123;
         }
         a.action(51,win);a.action(54,win);
@@ -1395,22 +1859,36 @@ int WINAPI WinMain(HINSTANCE inst,HINSTANCE,LPSTR,int show)try{
         auto bitmap=CreateCompatibleBitmap(screen,1280,800);
         auto previous=SelectObject(dc,bitmap);
         std::ofstream log("layout-test.csv");
-        log<<"dpi,physical_width,physical_height,layout_width,layout_height,advanced,controls\n";
+        log<<"dpi,physical_width,physical_height,layout_width,layout_height,advanced,page,controls\n";
+        state.world.mark(state.id);state.advance(true);
+        state.compare={1,41,202,404};
         for(unsigned dpi:{96,120,144,192})for(bool narrow:{false,true})for(bool advanced:{false,true}){
             auto v=Viewport::fit(narrow?1090:1280*dpi/96,narrow?720:800*dpi/96,dpi);
-            state.mode(advanced);state.draw(dc,v.width,v.height);
-            auto& list=state.ui.items;
-            log<<dpi<<","<<v.physicalW<<","<<v.physicalH<<","<<v.width<<","<<v.height<<","<<advanced<<","<<list.size()<<std::endl;
-            if(!narrow&&(v.width!=1280||v.height!=800))return 101;
-            for(auto& b:list){
-                auto r=b.rect;
-                if(r.left<0||r.right>v.width||r.top<0||r.bottom>v.height)return 102;
-                POINT center{MulDiv((r.left+r.right)/2,v.physicalW,v.width),
-                             MulDiv((r.top+r.bottom)/2,v.physicalH,v.height)};
-                if(state.ui.hit(v.logical(center))!=b.key)return 103;
-                for(auto& other:list)if(&b!=&other){
-                    RECT intersection;if(IntersectRect(&intersection,&r,&other.rect))return 104;
+            state.mode(advanced);
+            for(int page:{0,23,42,43,44,45,46,App::researchHelp,47,36,39,App::parameters,40,50,57,58}){
+                if(!advanced&&(page==50||page==57||page==58))continue;
+                if(App::helpTopic(page))state.action(23,win);
+                if(page==36||page==39||page==App::parameters)state.action(47,win);
+                if(page)state.action(page,win);
+                if(state.page!=page)return 108;
+                state.draw(dc,v.width,v.height);
+                auto& list=state.ui.items;
+                if(list.empty())return 109;
+                log<<dpi<<","<<v.physicalW<<","<<v.physicalH<<","<<v.width<<","<<v.height<<","<<advanced<<","<<page<<","<<list.size()<<std::endl;
+                if(!narrow&&(v.width!=1280||v.height!=800))return 101;
+                for(auto& b:list){
+                    auto r=b.rect;
+                    if(r.left<0||r.right>v.width||r.top<0||r.bottom>v.height)return 102;
+                    POINT center{MulDiv((r.left+r.right)/2,v.physicalW,v.width),
+                                 MulDiv((r.top+r.bottom)/2,v.physicalH,v.height)};
+                    if(state.ui.hit(v.logical(center))!=b.key)return 103;
+                    for(auto& other:list)if(&b!=&other){
+                        RECT intersection;if(IntersectRect(&intersection,&r,&other.rect))return 104;
+                    }
                 }
+                if(page)state.action(38,win);
+                if(state.page)state.action(38,win);
+                if(state.page)return 110;
             }
         }
         SelectObject(dc,previous);DeleteObject(bitmap);DeleteDC(dc);ReleaseDC(win,screen);
@@ -1429,14 +1907,55 @@ int WINAPI WinMain(HINSTANCE inst,HINSTANCE,LPSTR,int show)try{
         if(state.page||state.ui.focus!=47||state.pending)return 107;
         return 0;
     }
+    if(std::wstring_view(GetCommandLineW()).ends_with(L" --initial-test")){
+        auto path=fs::absolute("world-000001.obs");
+        if(!fs::is_regular_file(path))return 240;
+        state.root=fs::absolute("test-saves");
+        if(!fs::create_directory(state.root))return 241;
+        App::PickerCase opened{path.wstring()};
+        state.exchangeWorld(Command::open,win,&opened);
+        if(!opened.initialized||state.presetId!=App::customSlot||state.dirty||!state.world.paused()||
+           state.snap->seconds!=0||state.snap->config.n!=16||state.snap->config.seed!=983||
+           state.snap->config.terrainSeed()!=712||state.snap->config.relief!=1234.5)return 242;
+        auto original=state.snap;
+        auto ordinary=state.initialParameters();
+        if(ordinary[0].size()!=10||ordinary[1].size()!=11||ordinary[0][0].value!=L"983"||
+           ordinary[0][1].value!=L"712"||!ordinary[0][1].locked||
+           ordinary[0][5].value!=L"1234.5"||!ordinary[0][5].locked)return 245;
+        for(auto& col:ordinary)for(auto& row:col)if(row.name.find(L"柱压")!=S::npos)return 246;
+        state.action(47,win);state.action(App::parameters,win);
+        auto render=[&](){auto target=GetDC(win);paint(win,target);ReleaseDC(win,target);};
+        render();
+        if(state.page!=App::parameters||state.ui.focus!=38)return 247;
+        SendMessageW(win,WM_KEYDOWN,VK_ESCAPE,0);render();
+        if(state.page!=47||state.ui.focus!=App::parameters)return 248;
+        SendMessageW(win,WM_KEYDOWN,VK_RETURN,0);render();
+        if(state.page!=App::parameters)return 249;
+        SendMessageW(win,WM_KEYDOWN,VK_ESCAPE,0);render();
+        SendMessageW(win,WM_KEYDOWN,VK_ESCAPE,0);
+        if(state.page||state.snap!=original||!state.world.paused()||state.dirty||!state.world.tracks().empty())return 250;
+        state.mode(true);
+        auto research=state.initialParameters();
+        if(research[0].size()!=11||research[0][7].name!=L"氮气柱压 / Pa")return 251;
+        state.mode(false);
+        auto dc=GetDC(win);paint(win,dc);ReleaseDC(win,dc);
+        state.action(6,win);state.action(2,win);state.action(4,win);
+        auto saved=state.root/"custom"/"world-000001.obs";
+        if(state.dirty||!fs::is_regular_file(saved)||state.world.count()!=2)return 243;
+        auto loaded=Session::load(saved);
+        if(loaded.engine().state()!=state.world.engine().state()||loaded.tracks()!=state.world.tracks()||
+           loaded.engine().ledger()!=state.world.engine().ledger()||Session::load(path).engine().state().time!=0)return 244;
+        fs::remove(saved);fs::remove(state.root/"custom");fs::remove(state.root);
+        return 0;
+    }
     if(std::wstring_view(GetCommandLineW()).ends_with(L" --picker-test")){
         auto dir=fs::temp_directory_path()/("observer-picker-"+std::to_string(GetCurrentProcessId())+"-"+std::to_string(GetTickCount64()));
         if(!fs::create_directory(dir))return 90;
         state.root=dir;
         auto cfg=preset("wet");cfg.n=8;
         Session previous(cfg);previous.step();
-        auto valid=previous.save(state.slot());
-        auto broken=state.slot()/"world-000002.obs";
+        auto valid=previous.save(dir/"custom");
+        auto broken=dir/"custom"/"world-000002.obs";
         {std::ofstream out(broken);out<<"broken";}
         state.world.pause(false);state.advance(false);state.choose(11);state.camera.zoom=2;
         auto snap=state.snap;
@@ -1457,8 +1976,17 @@ int WINAPI WinMain(HINSTANCE inst,HINSTANCE,LPSTR,int show)try{
         state.dirty=false;
         trace<<"good dirty="<<state.dirty<<std::endl;
         state.exchangeWorld(Command::open,win,&good);
-        if(state.snap==snap||state.dirty||state.source!=valid.filename().wstring()||
+        if(state.slot()!=dir/"custom"||state.snap==snap||state.dirty||state.source!=valid.filename().wstring()||
            state.world.engine().state()!=previous.engine().state())return 94;
+        auto restored=state.snap;
+        // The newest file is locked, so its contents are unknown. Do not fall back.
+        HANDLE locked=CreateFileW(broken.c_str(),GENERIC_READ,0,nullptr,OPEN_EXISTING,0,nullptr);
+        if(locked==INVALID_HANDLE_VALUE)return 96;
+        state.action(5,win);
+        CloseHandle(locked);
+        if(state.snap!=restored||state.dirty||state.source!=valid.filename().wstring()||
+           state.warning.find(L"无法读取")==S::npos)return 97;
+        trace<<"locked generation retained current world"<<std::endl;
         state.action(5,win);
         if(state.warning.empty()||state.source!=L"回退存档"||fs::file_size(broken)!=6||
             state.world.engine().state()!=previous.engine().state())return 95;
@@ -1501,6 +2029,55 @@ int WINAPI WinMain(HINSTANCE inst,HINSTANCE,LPSTR,int show)try{
             }
         }
         ReleaseDC(win,dc);return 0;
+    }
+    if(std::wstring_view(GetCommandLineW()).ends_with(L" --paired-profile")){
+        using Clock=std::chrono::steady_clock;
+        std::ofstream log("paired-profile.csv");
+        if(!log)return 220;
+        log<<"preset,n,trial,mode,steps,wall_ms,cpu_ms,median_ms,p95_ms,max_ms,working_bytes,private_bytes,width,height\n";
+        auto dc=GetDC(win);
+        if(!dc)return 221;
+        try{
+            for(int n:{32,64})for(int i=0;i<4;++i)for(int trial:{1,2}){
+                auto cfg=preset(presets[i]);cfg.n=n;
+                Session control(cfg);
+                for(RegionId id:{0u,512u,2048u})control.mark(id);
+                state.world=control;state.presetId=i;state.resetView();state.mode(true);
+                state.layer=Layer::depth;state.choose(512);state.tracking=false;
+                state.compare={0,512,2048};state.invalidateMap();
+                paint(win,dc);GdiFlush();
+                for(int order:{0,1}){
+                    bool gui=order==(trial==1?1:0);
+                    constexpr int steps=40;
+                    std::array<double,steps> times{};
+                    auto cpu=processTicks();auto begin=Clock::now();
+                    for(int k=0;k<steps;++k){
+                        auto t=Clock::now();
+                        if(gui){
+                            state.advance(true);
+                            state.camera.lon=.5+.005*k;
+                            paint(win,dc);GdiFlush();
+                        }else control.step();
+                        times[k]=std::chrono::duration<double,std::milli>(Clock::now()-t).count();
+                    }
+                    auto ms=std::chrono::duration<double,std::milli>(Clock::now()-begin).count();
+                    auto cpuMs=(processTicks()-cpu)/10000.;
+                    PROCESS_MEMORY_COUNTERS_EX pm{};
+                    if(!GetProcessMemoryInfo(GetCurrentProcess(),reinterpret_cast<PROCESS_MEMORY_COUNTERS*>(&pm),sizeof(pm)))
+                        throw std::runtime_error("memory");
+                    std::sort(times.begin(),times.end());
+                    log<<presets[i]<<','<<n<<','<<trial<<','<<(gui?"viewer":"step")<<','<<steps<<','
+                       <<ms<<','<<cpuMs<<','<<(times[19]+times[20])*.5<<','<<times[37]<<','<<times.back()<<','
+                       <<pm.WorkingSetSize<<','<<pm.PrivateUsage<<','<<state.viewport.physicalW<<','<<state.viewport.physicalH<<std::endl;
+                }
+                if(control.engine().state()!=state.world.engine().state()||control.engine().ledger()!=state.world.engine().ledger()||
+                   control.tracks()!=state.world.tracks()||state.snap->seconds!=40*Session::dt||state.world.count()!=123)
+                    throw std::runtime_error("paired state");
+            }
+        }catch(const std::exception& e){
+            log<<"error,"<<e.what()<<std::endl;ReleaseDC(win,dc);return 222;
+        }
+        ReleaseDC(win,dc);return log?0:223;
     }
     if(std::wstring_view(GetCommandLineW()).ends_with(L" --profile-ui")){
         using Clock=std::chrono::steady_clock;
@@ -1574,11 +2151,14 @@ int WINAPI WinMain(HINSTANCE inst,HINSTANCE,LPSTR,int show)try{
         SendMessageW(win,WM_MOUSELEAVE,0,0);
         state.action(40,win);shot(L"bands");state.action(38,win);
         state.action(23,win);shot(L"help");
-        for(int topic=42;topic<=46;++topic){
+        for(int topic:{42,43,44,45,46,App::researchHelp}){
             if(state.ui.focus!=topic)return 56;
             SendMessageW(win,WM_KEYDOWN,VK_RETURN,0);
             if(state.page!=topic)return 57;
-            if(topic==42)shot(L"map-help");else paint(win,dc);
+            if(topic==42)shot(L"map-help");
+            else if(topic==45)shot(L"history-help");
+            else if(topic==App::researchHelp)shot(L"research-help");
+            else paint(win,dc);
             SendMessageW(win,WM_KEYDOWN,VK_ESCAPE,0);
             paint(win,dc);
             if(state.page!=23||state.ui.focus!=topic)return 58;
@@ -1611,6 +2191,12 @@ int WINAPI WinMain(HINSTANCE inst,HINSTANCE,LPSTR,int show)try{
         if(bandColor(Layer::depth,3600)==bandColor(Layer::depth,3900)||
            bandColor(Layer::depth,4100)==bandColor(Layer::depth,4300)||
            bandColor(Layer::depth,0)==bandColor(Layer::depth,.005))return 55;
+        {
+            auto cfg=preset("wet");cfg.seed=712;lock(cfg,"terrain");
+            edit(cfg,"relief",1234.5);lock(cfg,"relief");cfg=reroll(cfg,983);
+            state.world=Session(cfg);state.presetId=App::customSlot;state.resetView();state.mode(true);
+            state.action(47,win);state.action(App::parameters,win);shot(L"initial-parameters");
+        }
         ReleaseDC(win,dc);return 0;
     }
 
@@ -1705,7 +2291,10 @@ int WINAPI WinMain(HINSTANCE inst,HINSTANCE,LPSTR,int show)try{
         SendMessageW(win,WM_KEYDOWN,'S',0);click(22);state.choose(42);state.action(5,win);
         if(!state.advanced||state.back||state.id!=locate(state.camera.project(0,0,1),64))return 7;
         dc=GetDC(win);paint(win,dc);ReleaseDC(win,dc);
-        click(21);click(9);
+        click(21);
+        if(!state.ui.items.empty()||state.advanced)return 8;
+        dc=GetDC(win);paint(win,dc);ReleaseDC(win,dc);
+        click(9);
         dc=GetDC(win);paint(win,dc);ReleaseDC(win,dc);
         click(7);
         bool ok=state.snap->seconds==1800&&state.world.count()==4&&state.back==1;

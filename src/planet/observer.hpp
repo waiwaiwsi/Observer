@@ -33,7 +33,7 @@ class Session {
     unsigned rate_=1;
     Sample sample(RegionId,const std::vector<EdgeFlow>*) const;
     std::string encode() const;
-    static Session decode(const std::string&);
+    static Session decode(std::string);
 public:
     static constexpr size_t maxSamples=250000;
     static constexpr double dt=600;
@@ -47,6 +47,9 @@ public:
     bool paused() const{return paused_;}
     void speed(unsigned);
     unsigned rate() const{return rate_;}
+    bool hasHistorySpace(unsigned steps) const{
+        return tracks_.empty()||steps<=(maxSamples-count_)/tracks_.size();
+    }
     void step();
     void tick();
     std::filesystem::path save(const std::filesystem::path& directory) const;

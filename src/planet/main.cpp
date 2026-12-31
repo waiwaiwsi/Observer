@@ -1,4 +1,4 @@
-#include "environment.hpp"
+#include "observer.hpp"
 #include <algorithm>
 #include <charconv>
 #include <filesystem>
@@ -128,6 +128,7 @@ int main(int argc,char** argv) try {
         std::cout<<"observer_planet dry|wet|ocean|methane [options, applied left to right]\n"
             <<"--n N --seed U64 --set field value --lock field --unlock field --reroll U64\n"
             <<"--sync (circular zero tilt) --gravity g --period seconds --nitrogen kg --out new_folder\n"
+            <<"--viewer-world directory : save paused initial world (.obs); configuration options only\n"
             <<"W1: --steps ticks --dt seconds (default 1800) --speed steps_per_tick --paused --single --region id\n"
             <<"W2: --matter [--resume matching_matter.txt] [--play] [--out new_folder]\n"
             <<"SI fields:";
@@ -136,7 +137,7 @@ int main(int argc,char** argv) try {
         return 0;
     }
     auto c=preset(argv[1]);
-    std::optional<fs::path> output;
+    std::optional<fs::path> output,viewerWorld;
     unsigned ticks=0;
     std::optional<unsigned> speed;
     std::optional<fs::path> resume;
@@ -165,6 +166,10 @@ int main(int argc,char** argv) try {
             c.synchronous=true;
         }
         else if(opt=="--out")output=fs::path(arg());
+        else if(opt=="--viewer-world"){
+            if(viewerWorld)throw std::invalid_argument("duplicate --viewer-world");
+            viewerWorld=fs::path(arg());
+        }
         else {
             run=true;
             if(opt=="--steps")ticks=number<unsigned>(arg());
@@ -178,6 +183,15 @@ int main(int argc,char** argv) try {
             else if(opt=="--region")region=number<RegionId>(arg());
             else throw std::invalid_argument("unknown option: "+std::string(opt));
         }
+    }
+    if(viewerWorld){
+        if(run||output||viewerWorld->empty())
+            throw std::invalid_argument("--viewer-world requires a directory and initial configuration options only");
+        Session world(c);
+        auto file=world.save(*viewerWorld);
+        summary(std::cout,world.engine().state());
+        std::cout<<"viewer_world="<<file<<" paused=1 dt_s="<<Session::dt<<"\n";
+        return 0;
     }
     if(run){
         if(!(dt>0&&dt<=86400))throw std::invalid_argument("expected 0 < dt <= 86400");
