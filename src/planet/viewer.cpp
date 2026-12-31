@@ -108,11 +108,22 @@ struct App {
     int page=0,returnKey=0,labelMode=0;
     S warning,source;
     std::vector<RECT> tags;
-    S reading(const Snapshot& s,RegionId r)const{
+    std::vector<RegionId> compare;
+    display::Field currentField()const{
         using namespace display;
         constexpr Field keys[]={Field::bed,Field::incident,Field::temperature,Field::depth,
             Field::liquid,Field::silica,Field::nitrogen,Field::water,Field::methane,Field::pressure};
-        auto d=query(s,r,keys[int(layer)]);
+        return keys[int(layer)];
+    }
+    std::optional<double> difference(const Snapshot& frame,RegionId target,RegionId base)const{
+        using namespace display;
+        auto a=query(frame,target,currentField()),b=query(frame,base,currentField());
+        if(a.status!=Status::valid||b.status!=Status::valid||!a.raw||!b.raw)return {};
+        return (*a.raw-*b.raw)/(layer==Layer::pressure?100.:1.);
+    }
+    S reading(const Snapshot& s,RegionId r)const{
+        using namespace display;
+        auto d=query(s,r,currentField());
         if(d.status==Status::noAir)return L"无气层";
         if(d.status==Status::noLiquid)return L"0 m · 无液";
         if(d.status!=Status::valid||!d.raw)return L"不可用";
@@ -196,6 +207,8 @@ struct App {
         case 9:return L"定位下一处已标记区域";
         case 23:return L"查看操作说明与快捷键";
         case 35:return L"按原参数和种子恢复初态，需确认";
+        case 48:return L"加入或移除选区，首区为基准。仅影响当前视图";
+        case 49:return L"清空临时比较，保留全部历史与标记";
         case 47:return L"保存、载入、新建或重置当前星球";
         case 36:return L"选择预设，新建星球";
         case 37:return L"切换自动标签、仅画线、隐藏等值线";
@@ -221,7 +234,7 @@ struct App {
                 throw std::runtime_error("reset");
             static_assert(std::is_nothrow_move_assignable_v<Session>);
             world=std::move(next);snap=std::move(frame);id=selected;
-            camera={};globe={};ui.items.clear();invalidateMap();++generation;back=0;layer=ordinaryLayer=Layer::terrain;
+            camera={};globe={};ui.items.clear();invalidateMap();++generation;compare.clear();back=0;layer=ordinaryLayer=Layer::terrain;
             source.clear();dirty=true;enhanced=drag=moved=false;hint.clear();status.swap(message);
         }catch(...){
             MessageBoxW(hwnd,L"初态重建失败。原世界已保留。",L"重置失败",MB_OK|MB_ICONWARNING);
@@ -238,7 +251,7 @@ struct App {
         if(failTest||region>=frame->cells.size())throw std::runtime_error("candidate");
         world=std::move(next);snap=std::move(frame);id=region;presetId=slotId;
         camera={};back=0;layer=ordinaryLayer=Layer::terrain;enhanced=false;dirty=origin.empty();source.swap(origin);warning.swap(note);
-        invalidateMap();++generation;ui.items.clear();ui.cancel();status.swap(message);
+        invalidateMap();++generation;compare.clear();ui.items.clear();ui.cancel();status.swap(message);
     }
     struct Guard {
         App& owner; HWND window;
@@ -313,6 +326,14 @@ struct App {
         Command cmd=decode(a);
         if(cmd==Command::none||confirming)return;
         menuTip=0;
+        if(a==48||a==49){
+            if(!advanced)return;
+            auto it=std::find(compare.begin(),compare.end(),id);
+            if(a==49)compare.clear();
+            else if(it!=compare.end())compare.erase(it);
+            else if(compare.size()<4)compare.push_back(id);
+            return;
+        }
         if(a==47||((page==47||page==36||page==39)&&(a==36||a==39))||((page==36||page==39)&&a==38)){
             ui.focus=a==38?page:a==47?4:a==36?30:5;
             page=a==38?47:a;returnKey=47;
@@ -453,6 +474,27 @@ struct App {
         if(advanced)ui.choice(c,26,385,172,27,L"氮气柱压",19,layer==Layer::pressure);
         ui.button(c,26,advanced?420:319,172,32,labelMode==0?L"等值线  ·  自动标注":labelMode==1?L"等值线  ·  仅线":L"等值线  ·  已隐藏",37);
 
+        if(advanced){
+            bool included=std::find(compare.begin(),compare.end(),id)!=compare.end();
+            ui.section(c,14,474,196,200,L"同刻比较");
+            ui.button(c,26,515,108,28,included?L"移除选区":L"加入选区",48,included,included||compare.size()<4);
+            ui.button(c,140,515,58,28,L"清空",49,false,!compare.empty());
+            if(compare.empty()){
+                c.label(28,561,L"选择地图区域加入比较",14,ink);
+                c.label(28,590,L"首区为基准，最多四区",14,muted);
+                c.label(28,617,L"切换图层查看对应差值",14,muted);
+            }else{
+                S unit=layer==Layer::pressure?L"hPa":layer==Layer::light?L"W/m²":
+                    layer==Layer::temperature?L"K":int(layer)>=4?L"mol":L"m";
+                c.label(27,550,(layer==Layer::phase?S(L"液相"):S(layers[int(layer)]))+L" Δ / "+unit,13,mint);
+                for(size_t i=0;i<compare.size();++i){
+                    auto delta=difference(*snap,compare[i],compare[0]);
+                    S value=i==0?L"基准":!delta?L"不可比较":
+                        (*delta>0?S(L"+"):S{})+number(*delta,4);
+                    ui.field(c,26,572+23*i,L"#"+std::to_wstring(compare[i]),value,70);
+                }
+            }
+        }
         int mid=(gx+right)/2;
         c.fill(gx,gy,gw,36,bg);
         c.label(gx+12,89,S(names[presetId])+L"   /   "+layers[int(layer)],16,ink,true);
@@ -987,6 +1029,33 @@ int WINAPI WinMain(HINSTANCE inst,HINSTANCE,LPSTR,int show)try{
     auto win=CreateWindowW(wc.lpszClassName,L"Observer   /   行星观测台",WS_OVERLAPPEDWINDOW,
         CW_USEDEFAULT,CW_USEDEFAULT,1280,830,nullptr,nullptr,inst,nullptr);
     if(!win)return 1;
+    if(std::wstring_view(GetCommandLineW()).ends_with(L" --compare-test")){
+        auto& a=state;
+        a.mode(true);a.layer=Layer::terrain;
+        auto before=a.snap;auto ledger=a.world.engine().ledger();
+        auto dc=GetDC(win);
+        auto toggle=[&](int region){
+            a.choose(region);paint(win,dc);
+            auto button=a.ui.find(48);if(!button)return;
+            auto p=MAKELPARAM(button->rect.left+8,button->rect.top+8);
+            SendMessageW(win,WM_LBUTTONDOWN,0,p);SendMessageW(win,WM_LBUTTONUP,0,p);
+        };
+        for(int i:{1,41,202,404,505})toggle(i);
+        if(a.compare!=std::vector<RegionId>{1,41,202,404})return 111;
+        if(a.difference(*a.snap,41,1)!=before->cells[41].bedM-before->cells[1].bedM)return 112;
+        paint(win,dc,true);ReleaseDC(win,dc);
+        a.mode(false);a.action(49,win);a.mode(true);
+        if(a.compare.size()!=4||a.dirty||a.snap!=before||a.world.count()!=0||
+           a.world.engine().ledger()!=ledger)return 113;
+        a.layer=Layer::pressure;
+        auto sample=*before;
+        sample.cells[1].pressurePa=500;sample.cells[41].pressurePa=200;
+        if(a.difference(sample,41,1)!=-3)return 114;
+        sample.cells[1].pressurePa=0;sample.cells[1].mol[1]=0;
+        if(a.difference(sample,41,1))return 115;
+        a.choose(1);a.action(48,win);if(a.compare.front()!=41)return 116;
+        a.action(31,win);return a.compare.empty()?0:117;
+    }
     if(std::wstring_view(GetCommandLineW()).ends_with(L" --layout-test")){
         auto screen=GetDC(win),dc=CreateCompatibleDC(screen);
         auto bitmap=CreateCompatibleBitmap(screen,1280,800);
