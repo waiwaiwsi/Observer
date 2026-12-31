@@ -1247,6 +1247,54 @@ int WINAPI WinMain(HINSTANCE inst,HINSTANCE,LPSTR,int show)try{
     auto win=CreateWindowW(wc.lpszClassName,L"Observer   /   行星观测台",WS_OVERLAPPEDWINDOW,
         CW_USEDEFAULT,CW_USEDEFAULT,1280,830,nullptr,nullptr,inst,nullptr);
     if(!win)return 1;
+    if(std::wstring_view(GetCommandLineW()).ends_with(L" --interaction-minute")){
+        using Clock=std::chrono::steady_clock;
+        std::ofstream log("interaction.csv");
+        log<<"elapsed_s,frames,steps,working_bytes,peak_bytes,gdi_objects,user_objects,median_ms,p95_ms,worst_ms\n";
+        auto dc=GetDC(win);
+        state.world.pause(false);
+        state.action(6,win);
+        auto start=Clock::now();
+        auto deadline=start+std::chrono::seconds(60);
+        auto advanceAt=start+std::chrono::milliseconds(250);
+        auto nextFrame=start;
+        auto report=start+std::chrono::seconds(5);
+        std::vector<double> times;
+        int frames=0,steps=0;
+        while(Clock::now()<deadline){
+            auto now=Clock::now();
+            if(now<nextFrame){Sleep(2);continue;}
+            nextFrame=now+std::chrono::milliseconds(50);
+            if(now>=advanceAt){
+                SendMessageW(win,WM_TIMER,1,0);
+                ++steps;
+                advanceAt=now+std::chrono::milliseconds(250);
+            }
+            if(frames%100==0)state.mode(!state.advanced);
+            state.layer=frames%200<100?Layer::depth:Layer::terrain;
+            if(frames%40<20)state.camera.lon+=.005;
+            state.tracking=true;state.hover={510+frames%50,320};
+            paint(win,dc);GdiFlush();
+            ++frames;
+            auto end=Clock::now();
+            times.push_back(std::chrono::duration<double,std::milli>(end-now).count());
+            if(end>=report||end>=deadline-std::chrono::milliseconds(50)){
+                PROCESS_MEMORY_COUNTERS pm{};
+                if(!GetProcessMemoryInfo(GetCurrentProcess(),&pm,sizeof(pm)))return 150;
+                std::sort(times.begin(),times.end());
+                log<<std::chrono::duration<double>(end-start).count()<<','<<frames<<','<<steps<<','
+                   <<pm.WorkingSetSize<<','<<pm.PeakWorkingSetSize<<','
+                   <<GetGuiResources(GetCurrentProcess(),GR_GDIOBJECTS)<<','<<GetGuiResources(GetCurrentProcess(),GR_USEROBJECTS)
+                   <<','<<times[times.size()/2]<<','<<times[size_t(.95*(times.size()-1))]<<','<<times.back()<<std::endl;
+                times.clear();report+=std::chrono::seconds(5);
+            }
+        }
+        ReleaseDC(win,dc);
+        Session control(preset("wet"));control.mark(state.id);
+        for(int i=0;i<steps;++i)control.step();
+        return steps>0&&control.engine().state()==state.world.engine().state()&&
+            control.engine().ledger()==state.world.engine().ledger()&&control.tracks()==state.world.tracks()?0:151;
+    }
     if(std::wstring_view(GetCommandLineW()).ends_with(L" --analysis-test")){
         auto& a=state;auto cfg=preset("wet");cfg.n=16;
         a.world=Session(cfg);a.resetView();a.mode(true);

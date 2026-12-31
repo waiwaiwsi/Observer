@@ -24,6 +24,21 @@ void capacity(){
 }
 int main(int argc,char** argv)try{
     if(argc==1){capacity();return 0;}
+    if(argc==3&&std::string_view(argv[1])=="--w3-preview"){
+        auto old=Session::load(argv[2]);
+        require(old.count()==4&&old.tracks().size()==1&&old.engine().state().time==1800,"unexpected fixture");
+        Session control(preset("wet"));
+        control.mark(old.tracks().begin()->first);
+        control.speed(2);
+        for(int i=0;i<3;++i)control.step();
+        for(int step=3;step<=15;++step){
+            require(old.engine().state()==control.engine().state()&&old.engine().ledger()==control.engine().ledger()&&
+                    old.tracks()==control.tracks()&&old.rate()==control.rate()&&old.paused()==control.paused(),"legacy comparison");
+            if(step<15){control.step();old.step();}
+        }
+        std::cout<<"W3 preview: scheduler, state, ledger and history exact at t=1800 and 12 further steps\n";
+        return 0;
+    }
     require(argc==2&&std::string_view(argv[1])=="--week","usage: observer_soak [--week]");
     auto root=fs::temp_directory_path()/("observer-soak-"+std::to_string(Clock::now().time_since_epoch().count()));
     require(fs::create_directory(root),"temp");
