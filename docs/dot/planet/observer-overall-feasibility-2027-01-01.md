@@ -75,6 +75,16 @@ Taylor 等，2016，*Open-Ended Evolution: Perspectives from the OEE Workshop in
 
 **结论增量**：这些研究恰好对准Observer所缺的重大演化转变和统一物理约束，尤其Microcosmos提供新的局部可变形体/环境耦合参考，但没有发现把无生命物质、自然起源、连续复杂多细胞、神经/生态和完整全球历史贯通的现成方案。当前总体可行性等级和开发授权状态不变。
 
+### 3.4 ALIEN 5.0.0-beta.13 固定版本：已经做到哪一步（用户19:35追问）
+
+[2026-12-30北京时间发布](https://github.com/chrxh/alien/releases/tag/v5.0.0-beta.13)，BSD-3-Clause。作者公开 [README](https://github.com/chrxh/alien/blob/v5.0.0-beta.13/README.md) 和[演化实验](https://github.com/chrxh/alien/blob/v5.0.0-beta.13/resources/docs/evolution.md)：CUDA二维粒子引擎模拟流体、弹性、粘连、损伤，作者称可实时运行数百万粒子（不是数百万复杂生物，未在用户硬件复测）。细胞/构造器的基础功能类型已固定，每个细胞有小型网络；遗传描述三层 genome/gene/node 及构造和Separation行为，[基因文档](https://github.com/chrxh/alien/blob/v5.0.0-beta.13/resources/docs/genomes.md)。[控制文档](https://github.com/chrxh/alien/blob/v5.0.0-beta.13/resources/docs/neural-networks.md) 每6步输入16项（含局部信号、记忆、能量、年龄等）→12输出（8信号+4记忆）；每细胞192连接权重加激活和偏置。变异可改变结构、功能类型、参数、神经权重甚至变异率；无全局适应度函数，但存在预定义能量吸收/攻击/消化、繁殖和参数规则。
+
+具体案例：Hanging Garden 预置种子与再生资源，1.34亿时间步后出现钩状猎食者；Barrier墙隔离出现不同群体；Predator预先引入捕食者、7800万步后多猎物出现防御细胞护甲；Matrix 100隔离房间不同谱系占优，4500万步。Swarming预置短感知范围及互传信号，可观察组群追猎。以上是作者文档案例，不是独立重跑或自然年限、不是所有生物功能从无生命演化。
+
+**直接限制**：[能量规则](https://github.com/chrxh/alien/blob/v5.0.0-beta.13/resources/docs/energy.md)区分原始/可用/沉积/副产能量等内部单位，有外部池和可无成本生成首个生物的种子选项，因此不是完整物质化学热力学。beta.12还增加按来源颜色划分、转化与副产物的消化规则，这些是人工化学抽象。[变异](https://github.com/chrxh/alien/blob/v5.0.0-beta.13/resources/docs/mutations.md) 相对基因变化越阈值生成新谱系，[统计界面](https://github.com/chrxh/alien/blob/v5.0.0-beta.13/resources/docs/user-interface.md) 按谱系查看曲线及当前最高代成员基因；未发现每个个体完整出生/灭绝/亲本及决策的永久事件归档证据。flashback只有一个内存槽且保留部分参数修改，不能等同完整历史回放。[文件文档](https://github.com/chrxh/alien/blob/v5.0.0-beta.13/resources/docs/files.md) 存档含对象、基因、参数、统计历史等，打开其他档不会自动询问保存原世界；不应无审查照搬交互语义。
+
+**整合取舍**：最值得作为有限生态试验参考的是人工构件的身体/局部信号控制共演化、能源约束、无显式全局排名、GPU局部算法、谱系统计及隔离实验夹具。无需复制它的武器/颜色/种子规则，不直接替换现有无生命世界；若选定ALIEN类路线，必须正视高层功能被预设，真实自然起源仍是独立问题。网页版 [app.alien-project.org](https://app.alien-project.org/) 是beta.13新实验功能，Windows CUDA版支持RTX20及以上系列，用户RTX5060符合类别要求但运行情况未测。后续若用户授权具体实验，再核实固定代码构建、接口、代价及修改范围。当前仅静态阅读。
+
 ## 四、最硬的数量级：不是普通优化能解决的
 
 ### 4.1 当前代码的真实差距
