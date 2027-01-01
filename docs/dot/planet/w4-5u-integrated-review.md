@@ -42,3 +42,14 @@
 ## 5. 2027-01-01 10:12 用户请求复核
 
 再次核对 GitHub 开发分支仍为 `f33cab3579fb17111577eb6dad4ddc7720ca8928`，Codex 最新本机对话也仅为上述同步与停止记录。本机两个目录（开发工作区和 D 盘交付目录）各 38/38 源码 blob 均与固定版本一致，本地 checkpoint 最后为 `97ceaf6`（同步交接），工作树无改动；最终程序、CLI 及示例档 SHA256 再次与第1节相同。没有更新的代码或测试交付，故不重复运行昨日已完成的20项独立检查。维持有条件通过，试用可行，真实用户体验及剩余性能稳定性证据尚待最终验收；未恢复 Codex 自主开发。
+
+## 6. 2027-01-01 16:15 交叉审查：最终验收暂不通过
+
+GPT 在独立静态审查中明确暂不通过最终验收。dot 的试用候选有条件通过不等于正式签收。对固定源码再次核查：
+
+- B01/B02（载入最新的顺序、自定义世界目录）成立，见 [viewer.cpp L310–345、L479–491](https://github.com/waiwaiwsi/Observer/blob/f33cab3579fb17111577eb6dad4ddc7720ca8928/src/planet/viewer.cpp#L310-L345)。dot 前节已列出同类问题。应优先明确目标档案及世界身份，避免错载；不能把仍可读的旧档说成损坏。
+- **B03 需要纠正：正常关闭窗口缺少待保存确认的说法与固定源码不符。** [WM_CLOSE L1369–1373](https://github.com/waiwaiwsi/Observer/blob/f33cab3579fb17111577eb6dad4ddc7720ca8928/src/planet/viewer.cpp#L1369-L1374) 已调用 Guard 和 confirm(hwnd)，仅返回真才 DestroyWindow。 [confirm L341–345](https://github.com/waiwaiwsi/Observer/blob/f33cab3579fb17111577eb6dad4ddc7720ca8928/src/planet/viewer.cpp#L341-L345) 对 dirty 显示 Yes/No/Cancel，Yes 时保存失败取消操作，Cancel 返回假。[WM_TIMER L1255](https://github.com/waiwaiwsi/Observer/blob/f33cab3579fb17111577eb6dad4ddc7720ca8928/src/planet/viewer.cpp#L1255) 在 confirming 时不推进。仍应针对真实窗口正常退出、取消及保存失败实测；此轮为静态复核，不宣称覆盖系统注销、强制退出或所有异常路径。不要求重复实现已经存在的正常关闭确认。
+- B04 的长期容量限制成立。 [Session L38–51](https://github.com/waiwaiwsi/Observer/blob/f33cab3579fb17111577eb6dad4ddc7720ca8928/src/planet/observer.hpp#L38-L51) 和 [mark/step/tick](https://github.com/waiwaiwsi/Observer/blob/f33cab3579fb17111577eb6dad4ddc7720ca8928/src/planet/observer.cpp#L32-L60) 显示每标记先写一条起点、每步再写一条，容量 250000，dt=600 秒，且没有解除标记/历史独立归档接口。若从起点同时标记 m 个区域，最多 floor((250000-m)/m) 步：1 区约 1736.10 模拟日，4 区约 434.02 日，48 区约 36.16 日（物理范围可能更早限制；整批倍率可略早暂停）。8× 是调度批次八步，并非固定墙钟倍率，也不扩容。短期保留历史不丢失的保护是正确的，长期则需分段历史、独立可追溯归档和明确恢复策略，不能粗暴扩大 dt 或静默删除。未来用户可理解的事件、祖先/后代及因果证据必须来自实际记录；现阶段 Sample 只有库存总量和边流量等，没有逐步相分量或生命谱系，不能从液深变化独断“蒸发”，更不能声称已具生命起源追溯能力。
+- B05/B06 的异常风险有静态依据：[WM_PAINT 与 catch](https://github.com/waiwaiwsi/Observer/blob/f33cab3579fb17111577eb6dad4ddc7720ca8928/src/planet/viewer.cpp#L1254) 中绘制失败可能跳过 EndPaint，catch 中再次 refresh 可能分配失败。不是已复现崩溃。B07–B09 尚待针对性检查，不默认成立或关闭。
+
+继续维持有条件试用、最终验收暂不通过；保留现有结果并等待用户授权后处理明确缺陷，不恢复自主开发，不因这一轮静态复核新增物理规则。
