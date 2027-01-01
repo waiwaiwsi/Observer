@@ -24,7 +24,7 @@
 | 5:03 物种数约9000降到800 | 灭绝现象合理；具体数字/因果未证实 | 必须公开物种分类标准、开始和终止种群、实际死亡/繁殖/气体数据；动物和微生物不能任意混同计数。 |
 | 6:35、19:57 AIR 由84%降至11% | 大气损失或组成变化可行；数值无法审计 | Vidal-Madjar 2003 发现热木星氢逃逸；视频未说明 AIR 分母、组成、摩尔数或质量、物质去向。 |
 | 9:46、12:32 大小和形态不同的漂浮/捕食生物 | 条件理论，具体形态及演化未证实 | Sagan/Salpeter 1976 提出气态行星假想生态位；实际浮力、沉降、运动功率、光能等收支是硬约束。 |
-| 19:57–20:36 群体协同、20亿/200亿年连续谱系 | 合作机制有地球实证；目标结果未证实 | Bshary 2006 联合捕食；Blount 2008 演化历史依赖；200亿年只可能作为未来/假想世界条件积分，不是当前宇宙既有历史。 |
+| 19:57–20:36 群体协同、200亿年连续谱系 | 合作机制有地球实证；目标结果未证实 | Bshary 2006 联合捕食；Blount 2008 演化历史依赖；200亿年只可能作为未来/假想世界条件积分，不是当前宇宙既有历史。 |
 | 全片 保持观察不干预 | 合理的产品与实验原则 | 选择对象、标记和呈现只读；未有实测证明视频背后的引擎、所有分支和随机性独立于编辑及观察。 |
 
 ## 二、环境与气象：哪些想法确实像真实行星
@@ -65,7 +65,7 @@
 - Prywes 等，2016，*Nonenzymatic copying of RNA templates containing all four letters is catalyzed by activated oligonucleotides*，eLife，[10.7554/eLife.17756](https://doi.org/10.7554/eLife.17756)。使用化学活化的短寡核苷酸辅助混合序列 RNA 的引物延伸。说明周围单体受到模板序列影响是现实机制，但实验使用预制模板、引物与活化原料；不能直接推导无预置起源。
 - Deck 等，2011，*Efficient enzyme-free copying of all four nucleobases templated by immobilized RNA*，[10.1038/nchem.1086](https://doi.org/10.1038/nchem.1086)。已水解的单体会抑制延伸；固定模板并定期置换溶液缓解，提示原料活化失效和废物排出也是瓶颈。
 - Attwater 等，2025，*Trinucleotide substrates under pH–freeze–thaw cycles enable open-ended exponential RNA replication by a polymerase ribozyme*，Nature Chemistry，[10.1038/s41557-025-01830-y](https://doi.org/10.1038/s41557-025-01830-y)。通过三核苷酸底物捕捉分开的链、pH/冻融循环，使用体外演化的RNA聚合酶核酶，解决部分链分离和快速重新退火问题，演示重复复制及部分自身序列复制；反应依赖人工制备的底物、核酶、条件切换及序列稀释/补充。**不是**无生命随机混合物自发出现完整自我维持生命。
-- **最新重要增量：Gianni、Kwok、Wan、Goeij、Clifton、Colizzi、Attwater、Holliger，2026，*A small polymerase ribozyme that can synthesize itself and its complementary strand*，Science 391, 1022–1028，[10.1126/science.adt2760](https://doi.org/10.1126/science.adt2760)，[UCL 接收稿与摘要](https://discovery.ucl.ac.uk/id/eprint/10222270/)，[MRC研究所说明](https://mrclmb.ac.uk/news-events/articles/bridging-the-gap-from-chemistry-to-life-discovery-of-a-tiny-rna-that-can-copy-itself/)。** QT45 只有45核苷酸。研究从随机序列库通过实验筛选及进一步体外演化得到它，在弱碱性共晶冰中以三核苷酸三磷酸为底物，分别完成互补链合成和自身链合成。两个过程不是同一次连续闭环；报告72天各约0.2%产率，随机三联体底物合成互补链时单位置保真度94.1%。这是真正相关的重大候选机制，**不能被描述为已经获得自主、指数式、连续全复制的生命**；制备底物、筛选和人工环境均为重要条件。若假定45次独立且等概率的碱基正确事件（实验未证明这一假定），0.941^45≈6.47%，仅为误差积累的示例而非实测完整链正确率，也不能和0.2%反应产率相乘推断生命概率。
+- **最新重要增量：Gianni、Kwok、Wan、Goeij、Clifton、Colizzi、Attwater、Holliger，2026，*A small polymerase ribozyme that can synthesize itself and its complementary strand*，Science 391, 1022–1028，[10.1126/science.adt2760](https://doi.org/10.1126/science.adt2760)，[UCL 接收稿与摘要](https://discovery.ucl.ac.uk/id/eprint/10222270/)，[MRC研究所说明](https://mrclmb.ac.uk/news-events/articles/bridging-the-gap-from-chemistry-to-life-discovery-of-a-tiny-rna-that-can-copy-itself/)。** QT45 只有45核苷酸。研究从随机序列库通过实验筛选及进一步体外演化得到它，在弱碱性共晶冰中以三核苷酸三磷酸为底物，分别完成互补链合成和自身链合成。两个过程不是同一次连续闭环；报告72天各约0.2%产率，随机三联体底物合成互补链时单位置保真度94.1%。这是真正相关的重大候选机制，**不能被描述为已经获得自主、指数式、连续全复制的生命**；制备底物、筛选和人工环境均为重要条件。若假定45次独立且等概率的碱基正确事件（实验未证明这一假定），0.941^45≈6.48%，仅为误差积累的示例而非实测完整链正确率，也不能和0.2%反应产率相乘推断生命概率。
 
 视频画面直接从彩色单体到独立同排列副本。对 RNA 而言，初次模板延伸通常生成互补链，完成相同序列需要新的互补模板再复制或其他机制；彩色相同链不构成化学证明。必须分别检测：原料生成、模板匹配、成键、复制精度、完整产物脱离、再次充当模板、总复制体净增、供能、区室继承与自然选择。特别是结合强度过弱时难以完成复制，过强时成品难以脱离；加热/改变 pH 既可能分离，也可能损伤产物。此处不能使用自动生成链的规则替代真实机制。
 
