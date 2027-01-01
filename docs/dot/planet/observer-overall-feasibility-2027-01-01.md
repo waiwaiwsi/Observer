@@ -85,6 +85,24 @@ Taylor 等，2016，*Open-Ended Evolution: Perspectives from the OEE Workshop in
 
 **整合取舍**：最值得作为有限生态试验参考的是人工构件的身体/局部信号控制共演化、能源约束、无显式全局排名、GPU局部算法、谱系统计及隔离实验夹具。无需复制它的武器/颜色/种子规则，不直接替换现有无生命世界；若选定ALIEN类路线，必须正视高层功能被预设，真实自然起源仍是独立问题。网页版 [app.alien-project.org](https://app.alien-project.org/) 是beta.13新实验功能，Windows CUDA版支持RTX20及以上系列，用户RTX5060符合类别要求但运行情况未测。后续若用户授权具体实验，再核实固定代码构建、接口、代价及修改范围。当前仅静态阅读。
 
+### 3.5 行星演化的成熟候选及竞赛参考（用户19:43–19:46追问）
+
+把现成模型当成独立可验证的物理参考或候选模块，而非整个替换或拼接后就等于自然生命起源。以下均为公开文档或论文核查，尚未在用户电脑运行。
+
+| 候选 | 已实现、可借鉴 | 对 Observer 的限制与复用定位 |
+| --- | --- | --- |
+| [PROTEUS](https://github.com/FormingWorlds/PROTEUS)（Apache-2.0 主框架） | 岩浆海、内部热演化、释气、辐射、逃逸、恒星/轨道的模块化长期耦合；可变步长；同一物理角色可选不同实现 | 宏观/径向和大气柱模型为主，不是全球逐格实时流体与生态。可以先借鉴耦合顺序、适应性步长及公开验证案例；各模块和输入数据许可分别核查 |
+| [VPLanet](https://github.com/VirtualPlanetaryLaboratory/vplanet)（MIT，论文 Barnes 等 2020 [DOI](https://doi.org/10.1088/1538-3873/ab3ce8)） | C 编写，Gyr 尺度的轨道、自转、潮汐、内部热演化、逃逸及能量平衡等模块 | 优先评估作为轨道、入射能量和内部演化的参考/独立子模块；常微分方程为主，不给出生命所需逐区微观状态 |
+| [ExoPlaSim](https://github.com/alphaparrot/ExoPlaSim)（GPL，[原始论文](https://arxiv.org/abs/2107.07685)） | 不同恒星光谱、自转、压力的岩石行星三维环流和气候 | 既有 P1 参考，不应重复引入另一套权威状态；用离线比较验证气候，实际移植和许可另审 |
+| [goSPL](https://github.com/Geodels/gospl)（GPL，[Science 2023 Salles 等](https://doi.org/10.1126/science.add2541)） | 全球侵蚀、沉积、流域和地形演化；论文重建过去一亿年地表历史 | 论文同化了既有古地形和古气候重建，并非完全从随机星球无外部地质时序自主生成板块；适合作为宏观地形/沉积验证，不能冒领完整动力地质 |
+| [cGENIE.muffin](https://github.com/derpycode/cgenie.muffin)（[2021 原始论文](https://gmd.copernicus.org/articles/14/2713/2021/index.html)、[EcoGEnIE 2018](https://gmd.copernicus.org/articles/11/4241/2018/)） | 海洋环流、海气及沉积物交换、地质碳循环和指定类型生态反馈；铁硫循环研究配置报告约1天/1万模型年（单核） | 地球专用参数与预设功能群，不是任意物性/生命起源。参考生物—地球化学闭环，不直接继承生物身份及预设功能；运行时间不外推至本机 |
+
+**最新交叉验证证据与反面证据**：[CHILI I（2026，DOI 10.3847/PSJ/aec929）](https://doi.org/10.3847/PSJ/aec929)，[开放配置及结果](https://github.com/projectcuisines/chili)，七种内部—大气耦合模型在共享地球/金星起始约束下互验。名义地球模型岩浆海凝固在约400万年内；金星在不同物理近似下差异显著。此为非常有用的独立参照，并不证明任一实现适用于任意行星。另见 [PROTEUS 复验教程](https://proteus-framework.org/PROTEUS/Tutorials/chili_intercomparison.html)：新版配置的已完成5%熔融阈值案例耗时约2.7小时至5.5天（名义金星）；另几条含水较多的案例运行约7天仍未达到阈值并主动停止，日志包含长间隔、不是纯CPU用量，不能转作用户机器速度。该教程的金星86.8 Myr和发表的原始比较值不是同一配置，不能混用。其[官方模型说明](https://proteus-framework.org/PROTEUS/Explanations/model.html)另明确：开启岩石汽化时大气增加的岩石质量未同步扣除内部对应质量，存在整体质量不守恒的配置；简化 dummy 模块仅做定性验证。因此必须固定版本/开关/数据、独立检查质量和能量账本，不可因为成熟框架声誉跳过验收。
+
+**人工生命竞赛（VCC）只保留新增有用线索**：[竞赛主题](https://sites.google.com/view/vcc-2024/about)和[历届获奖档案](https://sites.google.com/view/vcc-2024/past-winners)。2018 Lenia 是局部自组织参考（见既有 Flow-Lenia 研究）；2021 [GenePool 作者论文草稿](https://www.ventrella.com/Alife/GenePool.pdf)及[可操作网页](https://alternativelifeforms.com/genepool/index.html)提供由繁殖、择偶、有限食物形成局部种群及分化的对照（预设 swimbot 身体、交配与遗传）；2022 [DiffAqua](https://doi.org/10.1145/3450626.3459832)优化运动控制与软体形态，指定目标损失函数，只可参考物理/运动测试；2024 ALIEN 已详见3.4。未找到这些作品实现无生命至复杂生态的完整链。2025–2026 的全部获奖情况未核实，不据此断言不存在其他作品。
+
+**集成建议（待验证，不是开发决定）**：保持单一权威世界与事件档案。先分别将 VPLanet/PROTEUS 的宏观状态（入射通量、重力、内部热通量与成分库存）映射到 Observer 的区域场，做守恒、单位、边界条件、通量方向、时间同步及中止恢复对照。确认确有比当前简化模型更好的可用价值，才决定独立调用、改写公式或保留为离线基准。地形、局部化学和生命系统的输入输出须有对应库存与唯一身份，不在两个引擎重复演化同一物质。ALIEN 可作明确预置人工生命的生态实验引擎候选；Lenia 不能凭结构转换直接获得 ALIEN 的遗传/神经/肌肉原语；GenePool 与 DiffAqua 不应再并行维护第二套独立生命权威状态。当前本机尚无整合性能实测，无权宣称上述候选直接兼容或替换已完成模块。
+
 ## 四、最硬的数量级：不是普通优化能解决的
 
 ### 4.1 当前代码的真实差距
