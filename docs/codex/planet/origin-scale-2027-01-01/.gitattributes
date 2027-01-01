@@ -1,0 +1,2 @@
+# Observer checks the exact bytes of the saved state, including line endings.
+profiles/*.obs binary

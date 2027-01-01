@@ -1,0 +1,86 @@
+<div id="planet-size-271" lang="zh-CN">
+  <div class="ps-legend"><h3>星球直径对比</h3><span class="text-small text-muted">同一比例 · 单位为公里</span></div>
+  <svg id="ps-space" role="img" aria-label="火星、当前默认星球和建议范围内的随机星球" width="100%" height="165"></svg>
+  <div class="ps-names tabular-nums">
+    <div>火星<br><span>6,779</span></div>
+    <div>当前预设<br><span>12,742</span></div>
+    <div>随机示例<br><span id="ps-diam">16,565</span></div>
+  </div>
+  <hr>
+  <div class="ps-legend">
+    <label class="form-label" for="ps-radius">示例半径　<output for="ps-radius" id="ps-ratio" class="tabular-nums"></output></label>
+    <button type="button" id="ps-draw" class="btn"><i data-lucide="shuffle" aria-hidden="true"></i>随机一颗</button>
+  </div>
+  <input class="form-range" type="range" id="ps-radius" min="50" max="150" step="1" value="130">
+  <div class="ps-legend text-small text-muted"><span>0.5 倍</span><span>地球半径</span><span>1.5 倍</span></div>
+  <div class="ps-out tabular-nums" id="ps-stats" aria-live="polite"></div>
+  <div class="text-small text-muted">计算假设 · 与默认星球平均密度相同</div>
+</div>
+<style>
+#planet-size-271 .ps-legend,#planet-size-271 .ps-out{display:flex;align-items:center;flex-wrap:wrap;gap:6px 14px;justify-content:space-between}
+#planet-size-271 .ps-names{display:grid;grid-template-columns:repeat(3,1fr);text-align:center}
+#planet-size-271 .ps-names span{font-weight:500;font-size:1.14em}
+#planet-size-271 .ps-out{margin-top:14px;margin-bottom:4px;justify-content:flex-start;column-gap:22px}
+#planet-size-271 #ps-space{display:block}
+#planet-size-271 hr{margin-block:16px}
+</style>
+<script>
+(()=>{
+const parent=document.getElementById('planet-size-271'),at=x=>parent.querySelector('#ps-'+x);
+const space=at('space'),slider=at('radius'),ns='http://www.w3.org/2000/svg';
+const fmt=v=>Math.round(v).toLocaleString('en-US');
+function add(node,kind,attrs){
+  const part=document.createElementNS(ns,kind);
+  for(const [k,v] of Object.entries(attrs))part.setAttribute(k,v);
+  node.append(part);return part;
+}
+function paint(){
+  const k=slider.valueAsNumber/100;
+  const w=Math.max(1,space.getBoundingClientRect().width),r=Math.min(w*.095,60),h=3*r+12;
+  space.setAttribute('height',String(h));space.setAttribute('viewBox','0 0 '+w+' '+h);
+  space.replaceChildren();
+  const defs=add(space,'defs',{});
+  for(const [i,ratio,ink] of [[0,3389.5/6371,'var(--viz-series-2)'],[1,1,'var(--viz-series-1)'],[2,k,'var(--viz-series-3)']]){
+    const a=r*ratio,id='ps271g'+i;
+    const rad=add(defs,'radialGradient',{id,cx:'31%',cy:'22%',r:'82%'});
+    for(const [offset,tint] of [[0,12],[.69,38],[1,71]])add(rad,'stop',{offset,'stop-color':'color-mix(in srgb,'+ink+' '+tint+'%,var(--background))'});
+    const center=(i+.5)*w/3,group=add(space,'g',{transform:'translate('+center+' '+(h/2)+') rotate(-16)'});
+    add(group,'circle',{r:a,fill:'url(#'+id+')'});
+    const grid=add(group,'g',{stroke:ink,'stroke-width':.85,opacity:.7,fill:'none'});
+    add(grid,'path',{d:'M0 '+(-a)+' V'+a});
+    for(const f of [.5,.866])add(grid,'ellipse',{rx:a*f,ry:a});
+    for(const f of [-.866,-.5,0,.5,.866]){
+      const x=a*Math.sqrt(1-f*f);
+      add(grid,'path',{d:'M'+(-x)+' '+a*f+' H'+x});
+    }
+    add(group,'circle',{r:a,stroke:ink,fill:'none','stroke-width':1.15});
+  }
+  at('diam').textContent=fmt(12742*k);
+  at('ratio').textContent=k.toFixed(2)+' 倍地球半径';
+  slider.setAttribute('aria-valuetext',at('ratio').textContent);
+  const stats=['半径 '+fmt(6371*k)+' 公里','表面积 '+(k*k).toFixed(2)+' 倍地球','表面重力 '+(9.8203022933856445*k).toFixed(2)+' m/s²'];
+  at('stats').replaceChildren(...stats.map(v=>{const label=document.createElement('span');label.textContent=v;return label;}));
+  space.setAttribute('aria-label','三颗星球直径依次为火星 6,779 公里，预设 12,742 公里，随机示例 '+fmt(12742*k)+' 公里。');
+}
+function remember(){
+  const n=slider.valueAsNumber;
+  if(window.openai?.setWidgetState)window.openai.setWidgetState({modelContent:{示例地球半径倍数:n/100},privateContent:{n}}).catch(()=>{});
+}
+function restore(state){
+  const n=state?.privateContent?.n;
+  const value=Number.isInteger(n)&&n>=50&&n<=150?n:130;
+  if(slider.valueAsNumber!==value)slider.value=String(value);
+  paint();
+}
+at('draw').addEventListener('click',()=>{
+  let n=slider.valueAsNumber;
+  do {n=50+Math.floor(51*Math.random())+Math.floor(51*Math.random());}while(n===slider.valueAsNumber);
+  slider.value=String(n);paint();remember();
+});
+slider.addEventListener('input',paint);slider.addEventListener('change',remember);
+restore(window.openai?.widgetState);
+let width=0;
+new ResizeObserver(([row])=>{if(width!==row.contentRect.width){width=row.contentRect.width;paint();}}).observe(parent);
+window.addEventListener('openai:set_globals',e=>{if(e.detail?.globals&&'widgetState' in e.detail.globals)restore(e.detail.globals.widgetState);});
+})();
+</script>

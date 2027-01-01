@@ -1,0 +1,178 @@
+<div id="obs-history-271" class="viz-dotted-background" lang="zh-CN">
+  <section class="oh-window" aria-label="Observer 星球历史交互示例">
+    <header>
+      <div class="oh-title"><svg width="27" height="27" viewBox="0 0 32 32" fill="none" aria-hidden="true"><circle cx="16" cy="16" r="10" stroke="currentColor" stroke-width="1.8"/><ellipse cx="16" cy="16" rx="16" ry="5.5" transform="rotate(-32 16 16)" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="11" r="1.8" fill="currentColor"/></svg><strong>OBSERVER</strong><span>星球史</span></div>
+      <span class="oh-note">交互示例 · 虚构数据</span>
+    </header>
+    <div class="oh-now">
+      <div><span class="oh-dot"></span>后台时钟 <b id="oh-live">第 1,000,000,000 年</b></div>
+      <div class="oh-switch" role="group" aria-label="示例世界">
+        <button type="button" data-case="0" aria-pressed="true">已出现生命</button>
+        <button type="button" data-case="1" aria-pressed="false">未发现生命</button>
+      </div>
+    </div>
+    <div class="oh-body">
+      <div class="oh-history">
+        <div class="oh-label">关键事件</div>
+        <div id="oh-list" role="group" aria-label="按事件回看"></div>
+      </div>
+      <div class="oh-detail">
+        <div class="oh-timebar"><label for="oh-range" id="oh-when">回看时间</label><button type="button" id="oh-back">回到实时 ↗</button></div>
+        <input id="oh-range" type="range" min="0" max="1000000000" value="615000000" step="1">
+        <div class="oh-limits"><span>世界起点</span><span>现在</span></div>
+        <div id="oh-evidence" aria-live="polite" aria-atomic="true">
+          <div id="oh-place"></div>
+          <h3 id="oh-head"></h3>
+          <dl id="oh-facts"></dl>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+<style>
+#obs-history-271{
+  --ob-base:light-dark(#f6fafb,#0b161e);--ob-pane:light-dark(#ffffff,#11232e);
+  --ob-fg:light-dark(#142e37,#e4f1f5);--ob-dim:light-dark(#48616b,#a0b9c3);
+  --ob-edge:light-dark(#d5e3e7,#29434f);--ob-mint:light-dark(#056958,#71e1c7);
+  --ob-wash:light-dark(#ddf3ee,#143a3a);--ob-cold:light-dark(#155e89,#8ccfff);
+  --ob-hover:light-dark(#e9f1f4,#203642);--ob-sand:light-dark(#91501a,#ffd199);
+  container-type:inline-size;padding:6px;font:14px/1.5 "Segoe UI","Microsoft YaHei UI",sans-serif;color:var(--ob-fg);
+}
+#obs-history-271 *{box-sizing:border-box}
+#obs-history-271 .oh-window{background:var(--ob-base);border:1px solid var(--ob-edge);border-radius:14px;overflow:hidden}
+#obs-history-271 header,#obs-history-271 .oh-now,#obs-history-271 .oh-timebar,#obs-history-271 .oh-limits{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#obs-history-271 header{padding:12px 18px 9px;justify-content:flex-start;gap:16px}
+#obs-history-271 .oh-title{display:flex;align-items:center;gap:8px;font-size:15px}
+#obs-history-271 strong{font-weight:650;letter-spacing:.09em;font-size:13px}
+#obs-history-271 .oh-title svg,#obs-history-271 .oh-now b{color:var(--ob-mint)}
+#obs-history-271 .oh-note,#obs-history-271 .oh-limits,#obs-history-271 .oh-label,#obs-history-271 #oh-place{font-size:12px;color:var(--ob-dim)}
+#obs-history-271 .oh-now{padding:5px 18px 14px;border-bottom:1px solid var(--ob-edge);font-size:13px;font-variant-numeric:tabular-nums}
+#obs-history-271 .oh-now b{font-size:15px;margin-left:5px;font-weight:600;white-space:nowrap}
+#obs-history-271 .oh-dot{width:7px;height:7px;border-radius:50%;display:inline-block;vertical-align:2px;background:var(--ob-mint);margin-right:5px}
+#obs-history-271 .oh-switch{display:inline-flex;gap:3px;background:var(--ob-pane);padding:3px;border:1px solid var(--ob-edge);border-radius:10px}
+#obs-history-271 button{font:inherit;background:none;border:0;color:var(--ob-fg);padding:6px 10px;border-radius:7px;line-height:1.45;text-align:start;cursor:pointer}
+#obs-history-271 button:hover:not(:disabled){background:var(--ob-hover)}
+#obs-history-271 .oh-switch button[aria-pressed=true],#obs-history-271 #oh-list button[aria-pressed=true]{color:var(--ob-mint);background:var(--ob-wash);font-weight:600}
+#obs-history-271 .oh-body{display:grid;grid-template-columns:minmax(185px,34%) 1fr}
+#obs-history-271 .oh-history{padding:14px 10px}
+#obs-history-271 .oh-label{margin:0 8px 9px}
+#obs-history-271 #oh-list{display:grid;gap:3px}
+#obs-history-271 #oh-list button{position:relative;padding:6px 6px 6px 26px;display:grid;gap:1px;min-height:49px;font-size:13px}
+#obs-history-271 #oh-list small{font-size:12px;font-weight:400;font-variant-numeric:tabular-nums;color:var(--ob-dim)}
+#obs-history-271 #oh-list button::before{content:"";position:absolute;left:11px;top:0;bottom:-3px;width:1px;background:var(--ob-edge)}
+#obs-history-271 #oh-list button:first-child::before{top:50%}
+#obs-history-271 #oh-list button:last-child::before{bottom:50%}
+#obs-history-271 #oh-list button::after{content:"";position:absolute;left:8px;top:calc(50% - 3px);height:7px;width:7px;border-radius:50%;background:var(--ob-dim)}
+#obs-history-271 #oh-list button[aria-pressed=true]::after{background:var(--ob-mint);height:9px;width:9px;left:7px;top:calc(50% - 4px);border-radius:2px;transform:rotate(45deg)}
+#obs-history-271 .oh-detail{background:var(--ob-pane);border-left:1px solid var(--ob-edge);padding:14px 18px 18px;min-width:0}
+#obs-history-271 .oh-timebar{gap:3px;font-variant-numeric:tabular-nums}
+#obs-history-271 #oh-when{font-size:13px;color:var(--ob-cold);font-weight:600}
+#obs-history-271 #oh-back{color:var(--ob-mint);font-size:13px;border:1px solid var(--ob-edge);white-space:nowrap;padding:5px 8px}
+#obs-history-271 #oh-back:disabled{color:var(--ob-dim);cursor:default}
+#obs-history-271 #oh-range{display:block;accent-color:var(--ob-cold);margin:8px 0 0;padding:0;width:100%;height:21px;cursor:ew-resize}
+#obs-history-271 #oh-evidence{margin-top:12px;padding-top:14px;border-top:1px solid var(--ob-edge)}
+#obs-history-271 #oh-place{font-variant-numeric:tabular-nums}
+#obs-history-271 h3{font-size:18px;line-height:1.4;margin:5px 0 13px;font-weight:600;color:var(--ob-fg)}
+#obs-history-271 dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:11px 12px;margin:0;font-size:13px;line-height:1.65}
+#obs-history-271 dt{color:var(--ob-dim)}
+#obs-history-271 dt:last-of-type{color:var(--ob-sand)}
+#obs-history-271 dd{margin:0}
+@container (max-width:565px){
+  #obs-history-271 .oh-body{grid-template-columns:1fr}
+  #obs-history-271 #oh-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #obs-history-271 .oh-detail{border-left:0;border-top:1px solid var(--ob-edge);padding:13px}
+  #obs-history-271 .oh-history{padding:10px}
+  #obs-history-271 #oh-list button{padding:6px 5px 6px 16px;font-size:12px}
+  #obs-history-271 #oh-list button::before{display:none}
+  #obs-history-271 #oh-list button::after,#obs-history-271 #oh-list button[aria-pressed=true]::after{left:3px}
+  #obs-history-271 dl{gap:9px}
+  #obs-history-271 header{padding:11px 13px 8px;gap:5px 12px}
+  #obs-history-271 .oh-now{padding:6px 13px 12px}
+}
+@media(pointer:coarse){#obs-history-271 button,#obs-history-271 #oh-range{min-height:44px}}
+</style>
+<script>
+(()=>{
+const root=document.getElementById('obs-history-271');
+const el=id=>root.querySelector('#oh-'+id);
+const range=el('range'),back=el('back'),events=el('list'),cases=[...root.querySelectorAll('[data-case]')];
+const opening=[0,'世界形成','全球','开局没有生命','初始物质','岩层、大气和表面液体来自初始库存。','记录起点','没有预置生命或可复制的结构。','尚不确定','这些条件能否支持后续演化。'];
+const bay=[138000000,'物质首次形成','北岸浅湾 · 41 区','首次记录到物质 C','反应来源','物质 A 与 B 在浅湾中发生反应，产物 C 在当地首次形成。','去向','一部分留在浅湾，一部分随液体进入邻区。','证据边界','C 的出现本身无法证明生命已产生。'];
+const examples=[
+[opening,bay,
+[442000000,'结构开始维持','北岸浅湾 · 41 区','结构在材料更替后仍能维持','物质来源','浅湾内的 C 进入结构，部分旧材料排回环境。','已记录','附近有多个相似结构，其中一些很快解体。','尚未发现','能够独立延续的后代。'],
+[612000000,'首次产生后代','北岸浅湾 · 41 区','首个候选个体留下后代','形成过程','结构 A17 保持自身组织并产生 B03。两者分离后都能继续摄取物质。','亲缘记录','A17 → B03。两者具有相似的内部结构。','等待确认','尚需检查后代能否继续繁衍和传递差异。'],
+[615000000,'确认首个谱系','北岸浅湾 · 41 区','首次确认可延续的生命谱系','追溯起点','第 6.12 亿年，A17 产生了可独立维持的后代 B03。','确认依据','后代继续繁衍，结构差异跨代保留。此时才达到示例中的生命判据。','证据边界','最早有记录的祖先与确认时刻相隔 300 万年。'],
+[852000000,'谱系出现分支','北岸浅湾与外海','同一祖先留下两支后代','亲缘记录','A17 的两个后代群体分别留在浅湾、扩散至外海。','分化证据','两地后代长期保持不同的遗传特征，繁殖表现也出现差异。','尚不确定','两地的温差是否是分化的主要原因。']],
+[opening,bay,
+[281000000,'浅湾反复干涸','北岸浅湾 · 41 区','浅湾出现多次干湿交替','环境记录','液体减少，随后重新流入。当地可用的物质 C 随之波动。','结构记录','部分候选结构在干涸前就已解体。','证据边界','干涸不能解释所有结构的消失。'],
+[442000000,'候选结构解体','北岸浅湾 · 41 区','候选结构未留下后代','直接记录','区域内出现过可短时维持的结构，后来都解体了。','物质去向','解体后，材料进入当地液体，部分随输运离开。','尚不确定','结构是否因资源变化而解体。'],
+[687000000,'物质迁出浅湾','北岸浅湾 · 41 区','局部原料减少','直接记录','C 随液体输运至外海，浅湾内的可用量下降。','其他区域','外海仍有 C，也出现过短暂结构。','证据边界','浅湾材料减少不能代表整颗星球都缺少材料。'],
+[1000000000,'尚未确认生命','全球 · 已归档时段','观察到结构，未确认连续繁衍','走到哪步','出现过新物质和短暂维持的结构，尚无已确认的跨代遗传记录。','可能影响','部分地区反复干涸，材料流失与结构解体在时间上重叠。','无法断定','干涸是唯一原因，或这个世界以后也不会出现生命。']]
+];
+const live=[
+['全球 · 最新归档','已确认生命，保留全部已知分支','首次记录','第 6.12 亿年发现最早的候选亲缘关系。','确认时间','第 6.15 亿年确认谱系，后来观察到两支后代。','证据边界','仅包含示例中已记录的谱系。'],
+['全球 · 最新归档','尚未确认生命','最近记录','出现过短暂结构，没有确认到可持续繁衍的谱系。','环境线索','部分区域失去液体，部分区域仍保有原料。','证据边界','目前未发现，未来结果仍未知。']];
+const fmt=n=>n.toLocaleString('en-US');
+const display=n=>n===0?'初始时刻':(n/100000000).toFixed(2).replace(/0+$/,'').replace(/[.]$/,'')+' 亿年';
+const base=1000000000,started=performance.now();
+const now=()=>base+Math.floor((performance.now()-started)*base/28800000);
+let scenario=0,at=615000000,buttons=[],lastKey='';
+function recordIndex(){
+ if(at===null)return -1;
+ return examples[scenario].reduce((index,item,i)=>item[0]<=at?i:index,0);
+}
+function clock(){
+ const n=now();
+ el('live').textContent='第 '+fmt(n)+' 年';
+ if(!range.matches(':active'))range.max=String(n);
+ if(at===null){range.value=range.max;range.setAttribute('aria-valuetext','跟随实时');}
+}
+function paint(){
+ clock();
+ const index=recordIndex(),isLive=at===null;
+ const row=isLive?null:examples[scenario][index];
+ back.disabled=isLive;
+ back.textContent=isLive?'正在跟随实时':'回到实时 ↗';
+ el('when').textContent=isLive?'实时视图':'回看 · 第 '+fmt(at)+' 年';
+ if(!isLive){range.value=String(at);range.setAttribute('aria-valuetext','第 '+fmt(at)+' 年');}
+ buttons.forEach((btn,i)=>btn.setAttribute('aria-pressed',String(i===index)));
+ const key=scenario+'-'+index;
+ if(key===lastKey)return;
+ lastKey=key;
+ const [place,head,...items]=isLive?live[scenario]:row.slice(2);
+ el('place').textContent=isLive?place:display(row[0])+'  ·  '+place;
+ el('head').textContent=head;
+ el('facts').replaceChildren(...items.map((txt,i)=>{const node=document.createElement(i%2?'dd':'dt');node.textContent=txt;return node;}));
+}
+function remember(){
+ if(!window.openai?.setWidgetState)return;
+ window.openai.setWidgetState({modelContent:{world:scenario?'未发现生命示例':'已出现生命示例',year:at},privateContent:{scenario,at}}).catch(()=>{});
+}
+function choose(n,year){
+ scenario=n;at=year;
+ cases.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===n)));
+ buttons=examples[n].map(item=>{
+   const b=document.createElement('button');b.type='button';
+   const date=document.createElement('small'),name=document.createElement('span');
+   date.textContent=display(item[0]);name.textContent=item[1];b.append(date,name);
+   b.onclick=()=>{at=item[0];paint();remember();};return b;
+ });
+ events.replaceChildren(...buttons);paint();
+}
+function restore(state){
+ const val=state?.privateContent;
+ const w=val?.scenario===1?1:0;
+ const t=val?.at===null?null:(Number.isSafeInteger(val?.at)&&val.at>=0?Math.min(val.at,now()):(w?base:615000000));
+ if(buttons.length&&scenario===w&&at===t)return;
+ choose(w,t);
+}
+cases.forEach((b,i)=>b.onclick=()=>{if(i===scenario)return;choose(i,i?base:615000000);remember();});
+range.addEventListener('input',()=>{at=range.valueAsNumber;paint();});
+range.addEventListener('change',remember);
+back.onclick=()=>{at=null;paint();remember();};
+restore(window.openai?.widgetState);
+window.addEventListener('openai:set_globals',e=>{if(e.detail?.globals&&'widgetState' in e.detail.globals)restore(e.detail.globals.widgetState);});
+const timer=setInterval(()=>{if(!root.isConnected)clearInterval(timer);else clock();},400);
+})();
+</script>

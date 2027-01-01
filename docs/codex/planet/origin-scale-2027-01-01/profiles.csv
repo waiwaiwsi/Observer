@@ -1,0 +1,5 @@
+file,n,seed,radius_m,rate,paused,bytes,verified_through_s
+Wet-N48-192km-8x.obs,48,202,6.371e+06,8,1,1464609,4800
+Wet-N64-144km-8x.obs,64,202,6.371e+06,8,1,2593798,4800
+Wet-N96-96km-8x.obs,96,202,6.371e+06,8,1,5878417,4800
+Wet-N128-72km-2x.obs,128,202,6.371e+06,2,1,10411823,4800
