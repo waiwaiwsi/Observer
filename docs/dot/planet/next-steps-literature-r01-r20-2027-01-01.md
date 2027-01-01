@@ -1,5 +1,7 @@
 # Observer 后续开发 R01–R20｜独立文献与选型预研
 
+> 第三轮按用户指定 Codex 六大方向 b2995de 展开：[六大方向定向补证与联合路线](six-directions-evidence-and-integration-2027-01-01.md)。独立读取 N64 初始存档并复算平水面/干侧越岭的原公式瞬时非零通量，新增子格水文、气候异步加速反例、历史确认时间、RNA多谱系与数字自复制的证据边界、因果对照方法。建议以一片水体的可证据追溯作为六方向联合验收。
+
 > 第二轮深化已经完成：[多路线可行性、组合与验证合同](next-steps-feasibility-deep-dive-2027-01-01.md)。新增对比 SQLite/HDF5/分段文件、多速率/SSA/τ-leaping/粗细界面、水头/洼地拓扑、水岩化学、数字生命与生态。特别推荐研究现有 SiO₂–H₂O 的真实反应而不是立即引入多元素网络；这需要物性、矿物相、反应面积及动力学独立验证。第二轮不代表已开发、实测或放行。原首轮文献保留。
 
 日期：2027-01-01。依据 Codex 最新 [后续开发计划与调研清单](https://github.com/waiwaiwsi/Observer/blob/f36eb629e19feafce3f83e4c24fdce8273564f92/docs/codex/planet/observer-next-steps-2027-01-01.md)（blob c6acb8b91277c9386a7acca1c7f2948525aca0bf）。对照已有 [P0–P5](p5-integrated-plan.md)、[尺度与长期计算审查](origin-scale-research-review-2027-01-01.md)、[W4-5u 交叉复核](w4-5u-integrated-review.md) 和 M1 研究。只补能改变决策的资料。本文覆盖 20 项的第一轮纸面筛选，重点深入 R01–R05；未编程、未安装、未运行软件性能测试，不能将所有复选框标完成。论文作者的实测、理论算例、我的建议区别标注。当前所有候选借鉴其思想/独立对照，不直接拷贝源码或数据库，采用具体实现前检查版本、数据许可、再分发范围。
